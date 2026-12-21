@@ -30,7 +30,9 @@ def application():
 
 @pytest.fixture
 def client(application) -> Generator[TestClient, None, None]:
-    with TestClient(application) as test_client:
+    with TestClient(
+        application, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)
+    ) as test_client:
         yield test_client
 
 
@@ -95,7 +97,9 @@ def db_session(migrated_engine):
 @pytest.fixture
 def db_client(application, db_session):
     application.dependency_overrides[get_session] = lambda: db_session
-    with TestClient(application) as test_client:
+    with TestClient(
+        application, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)
+    ) as test_client:
         yield test_client
     application.dependency_overrides.clear()
 

@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -10,6 +11,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from app.models import ApplicationStatus
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Skill = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -175,3 +178,54 @@ class JobRead(BaseModel):
     country: str
     compatibility: str
     assessment: dict
+
+
+class ApplicationCreate(InputModel):
+    job_id: int = Field(ge=1, strict=True)
+
+
+class ApplicationUpdate(InputModel):
+    expected_updated_at: AwareDatetime | None = None
+    status: ApplicationStatus = "saved"
+    applied_on: date | None = None
+    notes: str = Field(default="", max_length=10000)
+    next_action: str = Field(default="", max_length=500)
+    next_action_on: date | None = None
+    draft: str = Field(default="", max_length=10000)
+
+
+class ApplicationJob(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+    company: str
+    url: str | None
+    apply_url: str | None
+
+
+class ApplicationSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    job: ApplicationJob
+    status: ApplicationStatus
+    applied_on: date | None
+    next_action: str
+    next_action_on: date | None
+    updated_at: datetime
+
+
+class ApplicationEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    previous_status: ApplicationStatus | None
+    status: ApplicationStatus
+    changed_fields: list[str]
+    created_at: datetime
+
+
+class ApplicationRead(ApplicationSummary):
+    job: JobRead
+    notes: str
+    draft: str
+    created_at: datetime
+    history: list[ApplicationEventRead]

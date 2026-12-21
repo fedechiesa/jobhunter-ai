@@ -58,7 +58,9 @@ def discovery_env(migrated_engine, tmp_path, application, monkeypatch):
     monkeypatch.setattr(
         "app.api.discovery.synchronize", lambda engine, config: synchronize(engine, config, factory)
     )
-    with TestClient(application) as client:
+    with TestClient(
+        application, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)
+    ) as client:
         yield migrated_engine, settings, records, factory, client
     with migrated_engine.begin() as connection:
         for table in (
