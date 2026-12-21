@@ -1,5 +1,7 @@
 # JobHunter AI
 
+> **Portfolio overview (English):** A local job discovery and matching platform built with FastAPI, PostgreSQL and React. Integrates public job-board APIs, normalizes listings and ranks opportunities using explainable deterministic matching.
+
 Plataforma personal para descubrir ofertas, analizar compatibilidad y preparar candidaturas desde datos confirmados. **Sprints 1 a 3B y Fase 4A implementados localmente.** Uso local y de un solo usuario.
 
 El descubrimiento usa las APIs públicas de lectura de Greenhouse, Lever y Ashby para tableros configurados. La preparación y el seguimiento ocurren localmente. La postulación se hace de forma manual en el portal original.
