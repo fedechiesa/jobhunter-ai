@@ -1,10 +1,10 @@
-# Arquitectura — Foundation + Discovery Engine + Argentina First
+# Arquitectura — Discovery Engine, Application Tracker y CV maestro
 
 Aplicación local, de un usuario. Monolito modular con un worker opcional de descubrimiento que reutiliza los servicios de la API. Sin agentes, colas, autenticación ni llamadas a LLM.
 
 ```mermaid
 flowchart LR
-    UI[React + TypeScript] -->|HTTP / JSON| API[FastAPI: health, jobs, profile]
+    UI[React + TypeScript] -->|HTTP / JSON| API[FastAPI: health, jobs, profile, applications]
     API --> Matching[Matching: función pura]
     API --> ORM[SQLAlchemy 2: sesión por request]
     ORM --> DB[(PostgreSQL 17)]
@@ -43,6 +43,10 @@ No se introduce un repositorio genérico: SQLAlchemy ya proporciona la abstracci
 | MatchScore | Un resultado actual por oferta; componentes 70/20/10 y versión. `deterministic-v1.2-ar` para perfil estructurado, `v1.1` para perfil legado. |
 | SearchPreferences | Intereses editables de búsqueda, separados de habilidades/experiencia declaradas por el candidato. |
 | SyncRun | Historial de estados, fechas y resultados por fuente de cada ejecución. |
+| JobApplication | Candidatura local vinculada a una oferta, con estado, fechas, próxima acción, notas y borrador editable. |
+| ApplicationEvent | Alta y cambios posteriores con fecha, estado anterior/nuevo y campos modificados. |
+| MasterCV | Documento único local. PDF binario, texto extraído, hechos propuestos/confirmados, huella, revisión y fechas. |
+| ApplicationDraft | Versiones privadas por candidatura, texto editable, aprobación humana y huella de la evidencia usada. |
 
 Skills en JSON, normalizadas con trim, casefold, deduplicación y orden. El backend no visita URLs de ofertas: solo consulta los hosts oficiales de API. No hay edición manual de ofertas; el servicio actualiza registros importados. Listado paginado `limit/offset`, ID descendente por defecto, con orden opcional por prioridad o score.
 
@@ -62,11 +66,41 @@ La revisión de cierre versionó estas reglas como `argentina-v1.1`: inferir jun
 
 La clasificación considera roles, límite de años, país, preferencia remota, zona e inglés del perfil. Inglés avanzado solo se utiliza cuando el usuario lo confirma. Competencias pendientes participan como declaraciones en el score, sin presumir dominio; el resultado lo advierte. Preferencia de idioma ordena dentro de categoría. El orden `recommended` se aplica en SQL antes de paginar; filtros por país agrupado (AR/otros/desconocido), seniority, clasificación, tablero y publicación se combinan con los existentes.
 
-`ProfileInput.professional` valida listas acotadas, estados y confirmaciones. La evidencia de competencias debe referirse a habilidades declaradas; habilidades nuevas reciben `pending`. Estudios, trabajos y proyectos se conservan separados y nunca incrementan automáticamente años IT remunerados. `schema_version` y `origin` reservan procedencia para importación posterior, sin implementarla. El formulario permite editar estas secciones y guardar contra el mismo singleton.
+`ProfileInput.professional` valida listas acotadas, estados y confirmaciones. La evidencia de competencias debe referirse a habilidades declaradas; habilidades nuevas reciben `pending`. Estudios, trabajos y proyectos se conservan separados y nunca incrementan automáticamente años IT remunerados. `schema_version` y `origin` conservan procedencia. Fase 4A agrega el CV en una entidad separada, sin importar sus confirmaciones automáticamente al perfil. El formulario permite editar estas secciones y guardar contra el mismo singleton.
 
 `GET /profile/draft` carga solo el archivo local indicado por configuración; no recibe paths del navegador ni visita URLs. El archivo es explícito, privado e ignorado por Git. Los errores no devuelven su contenido. `scripts/setup_profile.py` valida y persiste ese borrador; preserva un perfil existente salvo `--replace`, y permite reclasificar históricos. Actualizar el perfil reclasifica todas las filas e invalida scores bajo el bloqueo existente. Ninguna migración contiene información profesional del usuario.
 
 Para perfiles estructurados, `v1.2-ar` conserva pesos y skills exactas, pero exige evidencia argentina para otorgar puntos geográficos. Remoto desconocido no los recibe y presencial requiere zona compatible. La función recibe la evidencia completa persistida aunque el resumen de ubicación tenga 200 caracteres. La convención anterior de score para requisitos ausentes permanece; por eso score y clasificación se muestran separados y no son probabilidad de contratación.
+
+## Application Tracker (Sprint 3B)
+
+`app/api/applications.py` separa la intención del usuario del estado de descubrimiento. `POST /applications` guarda por oferta y devuelve la candidatura existente cuando se repite el pedido. PostgreSQL impone unicidad por `job_id` y, cuando hay enlace, por la huella de URL canónica, empresa y título exactos. Se aprovecha un alias de descubrimiento si todavía comparte esa identidad. Los avisos sin URL se deduplican por ID. La huella se conserva al guardar y la deduplicación evita fusiones por similitud de texto o por inferencias sobre cambios de URL.
+
+`PATCH` aplica solo los campos presentes y escribe el evento bajo `SELECT FOR UPDATE` en la misma transacción. Guardar el mismo contenido conserva el historial. Los eventos registran qué campos se editaron y los estados anterior y nuevo. Los textos de notas y borrador quedan en la candidatura. La fecha de postulación es un día civil elegido por el usuario y se administra por separado del estado.
+
+El navegador envía `expected_updated_at` con el timestamp de la versión cargada. Bajo el mismo bloqueo, la API devuelve 409 si hay cambios por aplicar y el timestamp quedó desactualizado. Repetir un cambio ya aplicado devuelve la candidatura actual sin otro evento. El campo es opcional para preservar los clientes de la API inicial de Sprint 3B. La interfaz conserva los textos ante el conflicto.
+
+La vista React muestra un resumen liviano y consulta el detalle al preparar cada oferta. La comparación usa las competencias `user_confirmed` del perfil guardado. Las habilidades heredadas o pendientes quedan sin acreditar, y la experiencia, el idioma y otros excluyentes se presentan para revisión. La plantilla local en español toma el puesto, la empresa y las competencias confirmadas que coinciden. El perfil se revisa en su editor existente y cada confirmación requiere guardar explícitamente. El navegador abre el enlace HTTP(S) original como navegación manual.
+
+La revisión `argentina-v1.2` distingue mejor títulos de ingeniería de IA de títulos frontend que usan herramientas de IA, exige contexto de idioma para interpretar B1/B2 y deja Growth Analytics con ubicación argentina en revisión como rol cercano. Las señales detectadas siguen separadas de la evidencia del perfil.
+
+`argentina-v1.3` usa inglés desconocido cuando falta confirmación y exige un nivel confirmado suficiente para priorizar una vacante que pide inglés intermedio. La preparación muestra los idiomas confirmados con sus niveles declarados.
+
+## CV y preparación privada (Fase 4A)
+
+La migración `0005_master_cv` crea dos tablas y conserva las entidades de Sprint 3B. El PDF se guarda como `BYTEA` en PostgreSQL local. Una transacción agrupa reemplazo del PDF, texto y hechos derivados. `ApplicationDraft.cv_revision` referencia la revisión del CV con `ON DELETE CASCADE`. La eliminación o sustitución del documento borra sus borradores asociados, incluidas las ediciones y aprobaciones. El borrador inicial de `JobApplication` conserva su contrato y contenido de Sprint 3B.
+
+`POST /cv` recibe bytes `application/pdf` y un `If-Match` con la revisión actual o `none`. Limita la lectura a 5 MiB y delega `services/cv_extract.py` a un proceso hijo con timeout de doce segundos. pypdf usa límites de objetos, contenido, descompresión, formularios y páginas. Se rechazan cifrado y acciones activas. El parser trabaja con `BytesIO`, sin nombres de archivo proporcionados por el cliente ni archivos temporales del CV. Sus advertencias y errores dependientes del documento se descartan. El API devuelve un error controlado cuando falta texto confiable.
+
+El parser propone nombre, tecnologías y líneas bajo encabezados habituales de estudios, proyectos, trabajo e idiomas. El vocabulario técnico es acotado. Todos los hechos empiezan pendientes. El usuario puede corregirlos, agregar entradas y confirmar cada dato. La evidencia original se conserva y las correcciones registran `origin=user_review`. Las confirmaciones permanecen en `MasterCV`, separadas del perfil estructurado. Una importación no actualiza `CandidateProfile`, sus años ni sus confirmaciones.
+
+`services/preparation.prepare` es una función pura con contrato `PreparationRead` y versión `confirmed-templates-v1`. Este contrato permite sustituir el proveedor de propuestas en una fase posterior. Se reutiliza `calculate_match` para el componente de competencias, filtrando por confirmación. Los proyectos confirmados proporcionan evidencia parcial de sus tecnologías. La experiencia IT remunerada se compara exclusivamente con el valor declarado del perfil. Los niveles de inglés confirmados que difieren entre fuentes se señalan como contradictorios y se excluyen de la respuesta afirmativa. Las demás restricciones del aviso conservan revisión manual.
+
+El asistente propone presentación, proyectos relacionados y respuestas frecuentes. Los borradores se crean mediante una acción explícita, se pueden editar y aprobar, y conservan una huella de perfil, CV y aviso. Una actualización de sus fuentes se refleja como evidencia desactualizada al consultarlos. El API impide aprobar esa versión y solicita preparar una nueva. Editar un texto elimina su aprobación anterior. Hay un máximo de 50 versiones por candidatura. Repetir una creación con el mismo título, texto y evidencia devuelve la versión existente.
+
+Importación, revisión, eliminación y escritura de versiones comparten un advisory lock transaccional. El perfil se bloquea al consultar el contexto para una escritura de borradores. Los controles de revisión y `expected_updated_at` detectan ediciones desactualizadas. Las operaciones fallidas dejan la versión anterior disponible.
+
+La API valida dirección loopback del cliente, host local y origen del navegador. Las llamadas ajenas al entorno local se rechazan antes de ejecutar las rutas. El cliente React también exige un destino API de loopback antes de transmitir datos. Se preserva la semántica CORS de los preflights y se agrega `Cache-Control: no-store` a las respuestas. El despliegue documentado vincula Uvicorn a `127.0.0.1`. La privacidad depende también del acceso del usuario al volumen local de PostgreSQL y sus backups. El borrado comprobado es lógico dentro de las tablas de la aplicación.
 
 ## Matching v1
 
@@ -121,7 +155,7 @@ Alembic es el único creador del esquema; el arranque no usa `create_all`. La mi
 
 Integración exige driver `postgresql+psycopg`, nombre de base terminado en `_test` y destino diferente a desarrollo. Crea un esquema con UUID, ejecuta `upgrade → downgrade → upgrade → check`, aísla tests con transacciones/savepoints y elimina solo su esquema al terminar. Otro test confirma persistencia después de commit desde otra conexión. No se usa SQLite ni se modifica el esquema de desarrollo.
 
-Unitarios usan dependencias reemplazadas y no necesitan PostgreSQL accesible. Vitest usa jsdom, Testing Library y mocks HTTP/API. Se verificó la API con HTTP real y el contenido servido por Vite. La revisión visual no pudo completarse por indisponibilidad de las herramientas de navegador; ver `VALIDATION.md`.
+Unitarios usan dependencias reemplazadas y no necesitan PostgreSQL accesible. Vitest usa jsdom, Testing Library y mocks HTTP/API. Se verificó la API con HTTP real y el contenido servido por Vite. El cierre inicial conserva su limitación visual en `VALIDATION.md`. Fase 4A agrega revisión visual de escritorio y móvil con datos ficticios y documenta la limitación del selector de archivos en `PHASE_4A_VALIDATION.md`.
 
 ## Seguridad y evolución
 
@@ -129,4 +163,4 @@ Passwords aleatorios en `.env` local ignorado. Sin perfiles personales, CVs, dum
 
 Sin autenticación: uso exclusivamente local. CORS no reemplaza autenticación. Exponerlo en una red requiere una fase de seguridad adicional.
 
-Futuras fuentes autorizadas podrán implementar `JobProvider` y producir `NormalizedJob`. Si se justifica un sistema multiagente, los agentes podrán invocar estos servicios con permisos y auditoría. No se implementan postulaciones, envíos, agentes ni Sprint 3B. Evidencia actual y límites: [SPRINT_3A_VALIDATION.md](SPRINT_3A_VALIDATION.md); los informes previos conservan los resultados de sus respectivas versiones.
+Futuras fuentes autorizadas podrán implementar `JobProvider` y producir `NormalizedJob`. La navegación al portal y la postulación quedan a cargo del usuario. Las notas y borradores son datos privados de la base local. La validación del tracker y la búsqueda se documentan en [SPRINT_3B_VALIDATION.md](SPRINT_3B_VALIDATION.md). Los informes anteriores conservan los resultados de sus respectivas versiones.

@@ -28,20 +28,23 @@
 - Migración aditiva y pruebas de preservación de Sprints 1 y 2, sincronización repetida, deduplicación, reglas, matching y persistencia.
 - Medición real de 935 publicaciones: 116 Argentina explícita, 100 junior explícitas, 9 con ambos criterios (incluye roles no IT). Cierre: nueve ofertas verificadas y un falso positivo de prioridad corregido; 0 prioritarias y 82 para revisión. Ver `SPRINT_3A_RELEASE_VALIDATION.md`; el informe inicial conserva métricas previas a la corrección.
 
-## Sprint 3B — Precisión y seguimiento (pendiente; no iniciado)
+## Sprint 3B — Application Tracker (implementado)
 
-- Evaluar manualmente falsos positivos/negativos de geografía, experiencia, idioma y requisitos excluyentes con una muestra etiquetada.
-- Continuar buscando fuentes junior de Argentina; evaluar el contrato de la API pública de Get on Board y condiciones antes de integrarla.
-- Refinar roles, alias tecnológicos y restricciones solo con evidencia y tests. Evitar considerar una señal junior como elegibilidad suficiente.
-- Evaluar edición/archivo y seguimiento personal de candidaturas, sin envíos.
-- Completar revisión visual; mantener exclusión de scraping prohibido, elusión de restricciones y automatización de portales.
+- Seguimiento personal con siete estados, fecha de postulación, notas, próxima acción, enlace e historial. Alta idempotente y migración aditiva.
+- Revisión explícita de datos pendientes del perfil, comparación de competencias confirmadas y borrador local editable a partir de una plantilla.
+- Clasificación `argentina-v1.3`, revisión explícita del inglés requerido y evaluación antes/después con una muestra etiquetada de publicaciones de Sprint 3A.
+- Protección de notas y borradores ante ediciones desde dos pestañas mediante control de versión al guardar.
+- Get on Board evaluado con su API pública y Jooble Argentina con su documentación oficial. La lista de proveedores conserva los tres conectores validados en producción local. Resultados en [SPRINT_3B_VALIDATION.md](SPRINT_3B_VALIDATION.md).
 
-## Fase 4 — Asistencia de candidatura
+## Fase 4A — CV maestro y asistente de candidaturas (implementado localmente)
 
-- Importación voluntaria y privada del CV, retención y borrado.
-- Importar un CV maestro local sobre el esquema profesional versionado, preservando procedencia y confirmaciones; comparar contra declaraciones existentes antes de aceptar cambios.
-- Matching mejorado; LLMs optativos con evaluación y revisión de privacidad.
-- Preparación de borradores de CV/carta con revisión humana.
+- Importación explícita de PDF con capa de texto, extracción local acotada y revisión de datos antes de utilizarlos.
+- CV privado con procedencia, fecha, confirmación por dato, comparación con el perfil y eliminación de derivados.
+- Análisis de competencias acreditadas, parciales, pendientes y sin evidencia. Proyectos separados de años IT remunerados y detección de niveles de inglés contradictorios.
+- Presentaciones y respuestas deterministas, proyectos relevantes y múltiples borradores editables por candidatura. Aprobación humana, copia y enlace original.
+- Migración aditiva sobre Sprint 3B, controles de acceso local, regresiones y pruebas con PDFs ficticios. Ver [PHASE_4A_VALIDATION.md](PHASE_4A_VALIDATION.md).
+
+La evolución posterior podrá incorporar proveedores de propuestas adicionales detrás del contrato de preparación, con evaluación y revisión de privacidad. El alcance implementado conserva plantillas locales.
 
 ## Fase 5 — Postulación por canales autorizados
 
