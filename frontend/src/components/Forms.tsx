@@ -87,6 +87,11 @@ export function ProfileForm({ profile, busy, onSave }: ProfileFormProps) {
         Definí tus habilidades y preferencias para evaluar cada oportunidad. Al guardar, los scores
         anteriores quedan pendientes de recalcular.
       </p>
+      {!professional && skills.trim() && (
+        <p className="muted">
+          Habilitá el perfil estructurado para revisar y confirmar las habilidades declaradas.
+        </p>
+      )}
       <fieldset disabled={busy || draftLoading}>
         <button type="button" onClick={() => void loadDraft()}>
           Cargar borrador profesional local

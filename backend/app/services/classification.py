@@ -27,7 +27,7 @@ def classify_job(job: JobPosting, profile: CandidateProfile | None = None) -> No
         options["english_level"] = (
             english["level"]
             if english and english.get("confirmation") == "user_confirmed"
-            else "intermediate"
+            else "unknown"
         )
     result = assess(
         job.title,

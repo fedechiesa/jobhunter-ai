@@ -4,7 +4,17 @@ import { JobForm, ProfileForm } from './components/Forms';
 import { JobCard } from './components/JobCard';
 import { DiscoveryPanel } from './components/DiscoveryPanel';
 import { JobFilters } from './components/JobFilters';
-import type { Job, JobFilters as Filters, JobInput, Profile, ProfileInput, Source } from './types';
+import { ApplicationTracker } from './components/ApplicationTracker';
+import { CVManager } from './components/CVManager';
+import type {
+  ApplicationSummary,
+  Job,
+  JobFilters as Filters,
+  JobInput,
+  Profile,
+  ProfileInput,
+  Source,
+} from './types';
 
 export default function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -20,6 +30,26 @@ export default function App() {
   const [refresh, setRefresh] = useState(0);
   const [sources, setSources] = useState<Source[]>([]);
   const [filters, setFilters] = useState<Filters>({ sort: 'recommended', availability: 'active' });
+  const [applications, setApplications] = useState<ApplicationSummary[] | null>(null);
+  const [applicationsError, setApplicationsError] = useState('');
+  const [applicationsAttempt, setApplicationsAttempt] = useState(0);
+  const [selectedApplication, setSelectedApplication] = useState<number | null>(null);
+  const [preparationVersion, setPreparationVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    api.applications().then(
+      (items) => {
+        if (active) setApplications(items);
+      },
+      (reason: Error) => {
+        if (active) setApplicationsError(reason.message);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [applicationsAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +95,7 @@ export default function App() {
     await mutate(async () => {
       const saved = await api.saveProfile(data);
       setProfile(saved);
+      setPreparationVersion((value) => value + 1);
       setJobs((current) => current.map((job) => ({ ...job, match_score: null })));
       setEditor(null);
       setNotice('Perfil guardado. Podés calcular la compatibilidad de tus ofertas.');
@@ -92,6 +123,32 @@ export default function App() {
         current.map((job) => (job.id === id ? { ...job, match_score: score } : job)),
       );
       setNotice('Compatibilidad calculada y guardada.');
+    });
+  }
+
+  function upsertApplication(item: ApplicationSummary) {
+    setApplications((current) => [
+      item,
+      ...(current ?? []).filter((entry) => entry.id !== item.id),
+    ]);
+  }
+
+  function openApplication(id: number) {
+    setSelectedApplication(id);
+    const heading = document.getElementById('applications-title');
+    heading?.focus();
+    heading?.scrollIntoView?.({ block: 'start' });
+  }
+
+  function trackJob(jobId: number, existing?: ApplicationSummary) {
+    if (existing) {
+      openApplication(existing.id);
+      return;
+    }
+    void mutate(async () => {
+      const item = await api.trackJob(jobId);
+      upsertApplication(item);
+      openApplication(item.id);
     });
   }
 
@@ -158,6 +215,22 @@ export default function App() {
             setRefresh((value) => value + 1);
           }}
         />
+        <ApplicationTracker
+          onReviewCV={() => {
+            setEditor('profile');
+            document.getElementById('opportunities-title')?.scrollIntoView?.({ block: 'start' });
+          }}
+          preparationVersion={preparationVersion}
+          items={applications}
+          error={applicationsError}
+          selected={selectedApplication}
+          onSelect={(id) => (id === null ? setSelectedApplication(null) : openApplication(id))}
+          onSaved={upsertApplication}
+          onRetry={() => {
+            setApplicationsError('');
+            setApplicationsAttempt((value) => value + 1);
+          }}
+        />
         <section className="workspace" aria-labelledby="opportunities-title">
           <div className="section-heading">
             <div>
@@ -201,7 +274,13 @@ export default function App() {
             </p>
           )}
           {editor === 'profile' && (
-            <ProfileForm profile={profile} busy={busy || loading} onSave={saveProfile} />
+            <>
+              <CVManager
+                profile={profile}
+                onChanged={() => setPreparationVersion((value) => value + 1)}
+              />
+              <ProfileForm profile={profile} busy={busy || loading} onSave={saveProfile} />
+            </>
           )}
           {editor === 'job' && <JobForm busy={busy || loading} onSave={saveJob} />}
           <JobFilters
@@ -234,16 +313,24 @@ export default function App() {
                 )}
                 {jobs.length ? (
                   <div className="job-list">
-                    {jobs.map((job) => (
-                      <JobCard
-                        key={job.id}
-                        job={job}
-                        busy={busy}
-                        matching={matchingId === job.id}
-                        hasProfile={!!profile}
-                        onMatch={matchJob}
-                      />
-                    ))}
+                    {jobs.map((job) => {
+                      const tracked = applications?.find(
+                        (item) => item.job.id === job.id || item.job.id === job.duplicate_of_id,
+                      );
+                      return (
+                        <JobCard
+                          key={job.id}
+                          job={job}
+                          busy={busy}
+                          matching={matchingId === job.id}
+                          hasProfile={!!profile}
+                          onMatch={matchJob}
+                          tracked={!!tracked}
+                          canTrack={applications !== null && selectedApplication === null}
+                          onTrack={() => trackJob(job.id, tracked)}
+                        />
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="empty-state">

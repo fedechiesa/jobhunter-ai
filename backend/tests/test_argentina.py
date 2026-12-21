@@ -107,6 +107,46 @@ def test_english_is_not_assumed_from_posting_language():
     assert confirmed["category"] == "argentina_priority"
 
 
+@pytest.mark.parametrize(
+    ("level", "confirmation", "category"),
+    [
+        ("basic", "user_confirmed", "review_needed"),
+        ("intermediate", "pending", "review_needed"),
+        ("unknown", "user_confirmed", "review_needed"),
+        ("intermediate", "user_confirmed", "argentina_priority"),
+        ("advanced", "user_confirmed", "argentina_priority"),
+    ],
+)
+def test_intermediate_english_requires_confirmed_profile_level(level, confirmation, category):
+    from app.models import CandidateProfile, JobPosting
+    from app.services.classification import classify_job
+
+    profile = CandidateProfile(
+        **ProfileInput(
+            professional={
+                "languages": [{"name": "English", "level": level, "confirmation": confirmation}]
+            }
+        ).model_dump()
+    )
+    job = JobPosting(
+        title="Python Developer Junior",
+        description="Intermediate English required",
+        location="Argentina",
+        workplace_type="remote",
+        experience_years=0,
+    )
+    classify_job(job, profile)
+    assert job.compatibility == category
+    assert profile.professional["languages"][0]["confirmation"] == confirmation
+
+
+def test_missing_profile_does_not_satisfy_intermediate_english():
+    assert (
+        assess("Python Jr", "English B2 required", "Argentina", "remote")["category"]
+        == "review_needed"
+    )
+
+
 def test_structured_profile_is_validated_without_fabricating_it_experience():
     profile = ProfileInput(
         skills=["Python"],
@@ -161,6 +201,36 @@ def test_business_mentions_of_ai_do_not_become_developer_roles():
     )
     adjacent = assess("Data Developer", "Python and SQL knowledge", "Argentina", "remote")
     assert adjacent["category"] == "review_needed"
+
+
+def test_ai_workflow_does_not_make_frontend_an_ai_role():
+    options = {"target_roles": ["AI Trainee"]}
+    frontend = assess(
+        "AI-First Frontend Software Engineer Jr", "", "Argentina", "remote", **options
+    )
+    trainee = assess("AI Engineer Trainee", "", "Argentina", "remote", **options)
+    intern = assess("AI Engineering Intern", "", "Argentina", "remote", **options)
+    assert frontend["category"] == "review_needed"
+    assert trainee["category"] == "argentina_priority"
+    assert intern["category"] == "argentina_priority"
+
+
+def test_growth_analytics_internship_is_reviewable_when_local():
+    title = "Marketing Growth Analytics & Operations Intern"
+    description = "Basic SQL. Excellent written and verbal communication skills in English."
+    assert assess(title, description, "Argentina, Remote", "remote")["category"] == "review_needed"
+    assert assess(title, description, "Mexico, Remote", "remote")["category"] == "deprioritized"
+
+
+def test_cefr_markers_need_language_context():
+    text = "Work with B2 payment categories. Professional written and spoken English."
+    result = assess("Data Analyst Jr", text, "Argentina", "remote")
+    assert result["language"]["value"] == "english_communication_required"
+    assert result["category"] == "review_needed"
+    assert (
+        assess("Data Analyst Jr", "English B2 required", "Argentina", "remote")["language"]["value"]
+        == "intermediate_english"
+    )
 
 
 def test_specific_domain_requirements_need_review():

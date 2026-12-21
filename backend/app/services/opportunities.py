@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-VERSION = "argentina-v1.1"
+VERSION = "argentina-v1.3"
 
 
 def folded(value: str) -> str:
@@ -25,7 +25,8 @@ def role_matches(title: str, target_roles: list[str] | None) -> bool:
         (r"python", r"python"),
         (
             r"\bai\b|data scien|machine learning|inteligencia artificial",
-            r"\b(?:ai|ml)\b.*(?:engineer|developer|trainee|intern)|data scien|ciencia de datos|"
+            r"\b(?:ai|ml)[ -]+(?:engineer(?:ing)?|developer|trainee|intern)\b|"
+            r"data scien|ciencia de datos|"
             r"machine learning.*(?:engineer|trainee)",
         ),
         (
@@ -138,7 +139,7 @@ def assess(
     workplace_type: str,
     *,
     max_years: int = 2,
-    english_level: str = "intermediate",
+    english_level: str = "unknown",
     target_roles: list[str] | None = None,
     preferred_location: str = "CABA / GBA",
     experience_evidence: dict | None = None,
@@ -219,7 +220,10 @@ def assess(
         text,
     )
     intermediate = re.search(
-        r"(?:intermediate english|english.{0,15}intermediate|ingles intermedio|b1|b2)", text
+        r"(?:intermediate english|english.{0,15}intermediate|ingles intermedio|"
+        r"\b(?:english|ingles)\b[^.;\n]{0,24}\b(?:b1|b2)\b|"
+        r"\b(?:b1|b2)\b[^.;\n]{0,24}\b(?:english|ingles)\b)",
+        text,
     )
     communication = re.search(
         r"(?:\b(?:strong|professional|excellent)\b[^.\n]{0,50}\benglish\b|"
@@ -251,6 +255,9 @@ def assess(
             r"analista programador",
             name,
         )
+    ) or (
+        geography["value"] in {"argentina", "international_argentina"}
+        and bool(re.search(r"\bgrowth analytics\b", name))
     )
     domain_requirement = re.search(
         r"(?:prior experience as an (?:accountant|financial analyst)|accounting experience|"
@@ -315,6 +322,8 @@ def assess(
         )
     elif advanced and english_level not in {"advanced", "fluent", "native"}:
         reasons.append("Revisar inglés avanzado: el perfil no lo declara")
+    elif intermediate and english_level not in {"intermediate", "advanced", "fluent", "native"}:
+        reasons.append("Revisar inglés intermedio: el perfil no lo tiene confirmado")
     elif communication and not intermediate and not advanced:
         reasons.append("Revisar exigencia de comunicación en inglés: nivel exacto no especificado")
     elif domain_requirement:

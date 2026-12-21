@@ -2,13 +2,14 @@
 
 > **Portfolio overview (English):** A local job discovery and matching platform built with FastAPI, PostgreSQL and React. Integrates public job-board APIs, normalizes listings and ranks opportunities using explainable deterministic matching.
 
-Plataforma personal para descubrir ofertas desde APIs públicas, organizarlas y analizar compatibilidad con un perfil técnico. **Sprints 1, 2 y 3A (Argentina First) implementados.** Uso local y de un solo usuario.
+Plataforma personal para descubrir ofertas, analizar compatibilidad y preparar candidaturas desde datos confirmados. **Sprints 1 a 3B y Fase 4A implementados localmente.** Uso local y de un solo usuario.
 
-Solo consulta APIs de lectura de Greenhouse, Lever y Ashby para tableros de empresas configuradas. No realiza scraping, llamadas a LLM, envío de CV ni postulaciones. No automatiza LinkedIn o Indeed.
+El descubrimiento usa las APIs públicas de lectura de Greenhouse, Lever y Ashby para tableros configurados. La preparación y el seguimiento ocurren localmente. La postulación se hace de forma manual en el portal original.
 
 ## Stack real
 
 - Python 3.12+, FastAPI, Pydantic 2, Pydantic Settings, SQLAlchemy 2 y Psycopg 3.
+- pypdf para extracción local de texto de CVs, con revisión del usuario.
 - HTTPX2 para lectura de APIs públicas, sin claves ni cuentas externas.
 - PostgreSQL 17 en Docker Compose, migraciones Alembic.
 - React 19, TypeScript strict y Vite 8.
@@ -19,7 +20,7 @@ Solo consulta APIs de lectura de Greenhouse, Lever y Ashby para tableros de empr
 ```text
 backend/
   app/
-    api/                 # health, ofertas, perfil y descubrimiento
+    api/                 # health, ofertas, perfil, descubrimiento y candidaturas
     core/                # configuración
     services/            # matching puro
     discovery/           # proveedores, normalización, preferencias y sincronización
@@ -94,6 +95,22 @@ En esta copia de trabajo hay Node 24.22.2 portable en `.local/`, ignorado por Gi
 $env:Path = "$PWD\.local\node-v24.22.2-win-x64;$env:Path"
 ```
 
+Si `8000` o `5173` están ocupados, podés usar los puertos alternativos de JobHunter. En una terminal desde la raíz, iniciá la API con el origen del frontend permitido.
+
+```powershell
+$env:CORS_ORIGINS = '["http://127.0.0.1:5174"]'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8013
+```
+
+En otra terminal desde la raíz, iniciá el frontend y abrí <http://127.0.0.1:5174>.
+
+```powershell
+$env:Path = "$PWD\.local\node-v24.22.2-win-x64;$env:Path"
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8013'
+cd frontend
+npm.cmd run dev -- --port 5174
+```
+
 La descarga portable es un recurso local de esta sesión. En un clon nuevo instalá Node 24 LTS o usá `.nvmrc`. En Linux/macOS usá `python3.12 -m venv .venv`, reemplazá `.\.venv\Scripts\python.exe` por `.venv/bin/python` y `npm.cmd` por `npm`. Las restricciones Python fijan versiones verificadas; pip puede incorporar dependencias de plataforma como uvloop.
 
 Para detener: `Ctrl+C` en API/frontend y `docker compose --profile test down`. El volumen de desarrollo se conserva. No agregues `--volumes` si querés conservar ofertas. Cambiar passwords en `.env` no cambia los de un volumen ya inicializado: conservá esa configuración o administrá explícitamente su rotación.
@@ -141,6 +158,15 @@ Si cambiás puertos o nombres, actualizá las URLs. Codificá caracteres especia
 | GET | `/sync/status` | Bloqueo de sincronización activo y última ejecución. |
 | POST | `/sync` | Sincronización manual, sin body; 409 si otra ejecución tiene el bloqueo. |
 | GET / PUT | `/search-preferences` | Consulta/edita intereses de búsqueda, separados del perfil profesional. |
+| GET | `/applications` | Resumen de candidaturas con estado, oferta, fecha y próxima acción. |
+| POST | `/applications` | Guarda una oferta existente con `{"job_id": 1}`; repetir devuelve la candidatura existente. |
+| GET | `/applications/{id}` | Preparación, borrador e historial. |
+| PATCH | `/applications/{id}` | Edita estado, fecha de postulación, notas, próxima acción, fecha de acción y borrador. |
+| GET / POST / DELETE | `/cv` | Consulta, importa o elimina el CV maestro local. Importación con bytes PDF e `If-Match` con revisión actual o `none` para la primera carga. |
+| PUT | `/cv/review` | Guarda únicamente la revisión explícita de datos, con control de versión. |
+| GET | `/applications/{id}/preparation` | Compatibilidad con evidencia y propuestas deterministas a partir de datos confirmados. |
+| GET / POST | `/applications/{id}/drafts` | Consulta o guarda versiones de presentación. |
+| PATCH / DELETE | `/applications/{id}/drafts/{draft_id}` | Edita, aprueba o elimina una versión. |
 
 Ejemplo ficticio para `PUT /profile`:
 
@@ -203,7 +229,7 @@ Después de aplicar migraciones, también se puede inicializar el perfil desde e
 .\.venv\Scripts\python.exe scripts/setup_profile.py --reclassify-only
 ```
 
-El primer comando preserva un perfil existente; `--replace` permite reemplazarlo explícitamente. Reclasificar conserva ofertas y referencias históricas. Guardar el perfil invalida scores y recalcula categorías; el próximo match o sync calcula los scores con las nuevas entradas. El esquema versionado y `origin` preparan una futura importación local de CV, que no está implementada.
+El primer comando preserva un perfil existente; `--replace` permite reemplazarlo explícitamente. Reclasificar conserva ofertas y referencias históricas. Guardar el perfil invalida scores y recalcula categorías; el próximo match o sync calcula los scores con las nuevas entradas. La importación local de CV de Fase 4A mantiene sus confirmaciones separadas de este perfil.
 
 Se mantiene el matching 70/20/10. Con perfil estructurado usa `deterministic-v1.2-ar`: remoto desconocido/restringido no recibe puntos geográficos y presencial requiere ubicación compatible. El perfil antiguo conserva `v1.1` hasta completar su extensión, para no reinterpretar silenciosamente datos históricos. El score técnico no es elegibilidad ni probabilidad de contratación; años desconocidos conservan la convención de scoring anterior y se muestran explícitamente como desconocidos.
 
@@ -214,7 +240,42 @@ Auditoría reproducible de los tableros, sin DB ni datos del candidato:
 .\.venv\Scripts\python.exe scripts/audit_sources.py --snapshots .local/sprint3a-snapshots --output .local/sprint3a-offline.json
 ```
 
-La medición de este sprint obtuvo 935 publicaciones, 116 con Argentina explícita, 100 junior/trainee explícitas y 9 con ambos criterios. Esos nueve registros incluyen roles ajenos a IT. La revisión de cierre corrigió un falso positivo: un rango de 2–4 años y comunicación profesional en inglés no acreditan un puesto junior adecuado. Con `argentina-v1.1` quedan **0 prioritarias, 82 para revisión y 853 despriorizadas**, sin alternativas internacionales confirmadas. Data Developer de Mutt Data es una pista condicionada por inglés y seniority desconocidos, no una compatibilidad garantizada. Muestra de nueve ofertas, enlaces, requisitos y resultados en [SPRINT_3A_RELEASE_VALIDATION.md](docs/SPRINT_3A_RELEASE_VALIDATION.md).
+La medición histórica de Sprint 3A obtuvo 935 publicaciones, 116 con Argentina explícita, 100 junior/trainee explícitas y 9 con ambos criterios. Con `argentina-v1.1` quedaron 0 prioritarias, 82 para revisión y 853 despriorizadas. En Sprint 3B, la pasantía Growth Analytics en Argentina pasó a revisión al reclasificar los mismos avisos. [Cierre de Sprint 3A](docs/SPRINT_3A_RELEASE_VALIDATION.md) · [Validación de Sprint 3B](docs/SPRINT_3B_VALIDATION.md).
+
+## Mis postulaciones
+
+1. Abrí el tablero local y buscá una oferta existente, o cargá una ficticia desde **+ Agregar oferta**. Pulsá **Guardar como candidata** en la tarjeta. La oferta aparece en **Mis postulaciones**, con estado inicial **Guardada**.
+2. Desde **Mi perfil**, abrí **Información pendiente de confirmar**. Revisá competencias, estudios, trabajos, proyectos e idiomas. Elegí **Confirmado por mí** solo para los datos que puedas afirmar y guardá el perfil. Para un perfil anterior sin sección profesional, habilitá el perfil estructurado para confirmar sus habilidades.
+3. En **Mis postulaciones**, elegí **Preparar candidatura**. Consultá el texto original y **Requisitos con evidencia**. Desde el asistente podés preparar, editar, guardar y aprobar distintas versiones de presentación. Las notas y el seguimiento se guardan desde su formulario. Los borradores iniciales de Sprint 3B siguen disponibles cuando tienen contenido.
+4. Usá **Abrir oferta original** para postular en el portal. Después registrá manualmente el estado y, si corresponde, la fecha. Podés agregar una próxima acción con fecha opcional y consultar **Historial de cambios**. La fecha de postulación se ingresa por separado y puede corregirse o borrarse.
+
+Los estados disponibles son Guardada, Por revisar, Lista para postular, Postulada, Entrevista, Rechazada y Cerrada. El resumen muestra el total por estado y el filtro permite consultar cada grupo. Una oferta puede seguir en el tracker aunque la fuente deje de listarla. El historial registra las transiciones y qué campos se editaron. La primera migración deja el tracker vacío y conserva los datos de búsqueda existentes.
+
+Sprint 3B incorpora las reglas `argentina-v1.3`. El inglés intermedio requerido queda para revisión hasta que el perfil tenga un nivel suficiente confirmado. Para aplicar las reglas a todas las ofertas ya guardadas, ejecutá `scripts/setup_profile.py --reclassify-only` con el Python del proyecto, o sincronizá los tableros. La muestra etiquetada, la evaluación de fuentes y los resultados técnicos están en [SPRINT_3B_VALIDATION.md](docs/SPRINT_3B_VALIDATION.md).
+
+Si una candidatura se edita en dos pestañas, el guardado avisa cuando hay cambios posteriores a su apertura. El texto que estabas editando sigue en el formulario para copiarlo y revisar la versión guardada al volver a abrir la candidatura.
+
+## CV maestro y preparación de candidaturas (Fase 4A)
+
+Actualizá las dependencias del backend y aplicá la nueva migración antes de iniciar la API.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -c backend/constraints.txt -e "./backend[dev]"
+.\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini check
+```
+
+1. Abrí **Mi perfil → CV maestro privado**, seleccioná tu PDF y pulsá **Importar PDF**. Se acepta un archivo de hasta 5 MiB y 20 páginas con capa de texto.
+2. Revisá **Vista previa del texto extraído** y **Comparar con el perfil confirmado**. Corregí datos o agregá los faltantes. Cada entrada tiene su confirmación individual. Para proyectos podés indicar origen académico o personal y tecnologías. Para trabajos, revisá remuneración. Para idiomas, elegí el nivel que puedas declarar.
+3. Pulsá **Guardar revisión del CV**. Las confirmaciones del CV se conservan separadas de las declaraciones de Mi perfil. Podés utilizarlas juntas desde una candidatura guardada.
+4. Abrí **Mis postulaciones → Preparar candidatura → Requisitos con evidencia**. Verás competencias acreditadas, cobertura parcial por proyectos, datos pendientes y requisitos sin evidencia. Los años IT remunerados provienen de Mi perfil. Un conflicto entre niveles de inglés confirmados requiere revisión antes de aprobar una versión.
+5. Pulsá **Preparar nueva presentación**, editá el texto y elegí **Guardar versión**. Después de revisar la evidencia, marcá **Revisé el texto y la evidencia de esta versión** y pulsá **Aprobar versión guardada**. Podés consultar respuestas sugeridas, copiar el texto y abrir el enlace original. Otra edición deja el borrador pendiente de aprobación.
+
+Cambios en el CV, perfil o aviso pueden dejar una versión con evidencia desactualizada. Prepará una nueva para aprobarla contra los datos actuales. Las versiones creadas mientras existe un CV se vinculan a su revisión. **Reemplazar CV** y **Eliminar CV y datos derivados** eliminan el documento, sus confirmaciones y esas versiones, incluidas las editadas o aprobadas. La eliminación del CV tiene un paso de confirmación.
+
+El PDF y los datos derivados se guardan en PostgreSQL local, dentro del volumen privado del proyecto. Los nombres de archivo y rutas del navegador se descartan. Las respuestas de datos privados usan `Cache-Control: no-store`. La API acepta conexiones de loopback, hosts locales y los orígenes configurados. Los ejemplos de arranque usan `--host 127.0.0.1`.
+
+La extracción propone candidatos para revisión mediante reglas y un vocabulario técnico acotado. PDFs escaneados, cifrados, con contenido activo o sin texto suficiente se rechazan. La vista previa permite revisar lecturas ambiguas, columnas mezcladas y secciones incompletas. La eliminación es lógica y verificable en las tablas de la aplicación. La administración de copias de seguridad y del almacenamiento físico de PostgreSQL sigue a cargo del usuario. Detalles técnicos y validaciones en [PHASE_4A_VALIDATION.md](docs/PHASE_4A_VALIDATION.md).
 
 ## Automatización periódica
 
@@ -272,8 +333,8 @@ npm.cmd audit
 
 ## Estado y límites
 
-Operativos: ofertas manuales y reales, tres proveedores y ocho tableros públicos verificados, normalización, deduplicación, evidencia geográfica y de requisitos, clasificación Argentina First, historial de sincronización, filtros, preferencias editables, perfil profesional estructurado y scores persistentes, dashboard con paginación, espera/pausa por fuente y worker independiente. Las métricas del dashboard corresponden a la página actual.
+El tablero reúne búsqueda, perfil, matching y seguimiento local. Las métricas de oportunidades corresponden a la página actual. Los conteos de postulaciones abarcan todas las candidaturas guardadas.
 
-Sin autenticación, edición/borrado manual de ofertas, importación/generación de CV, historial de versiones de score, LLMs, agentes ni postulaciones automáticas. Las APIs cubren únicamente las empresas configuradas. Las reglas geográficas no validan permisos laborales; Ashby ahora aporta cobertura argentina mediante Silver.dev. Uso local; no está preparado para exposición pública o multiusuario. Las URLs se abren solo por decisión del usuario.
+La aplicación está limitada al uso local de un usuario. La importación del CV y las plantillas requieren revisión humana. La búsqueda cubre las empresas configuradas y las reglas geográficas ofrecen evidencia para revisar. El matching guardado conserva sus pesos anteriores y la preparación reutiliza su comparación de tecnologías con las competencias confirmadas. Las URLs se abren por decisión del usuario.
 
-Sprint 3A cerrado dentro de su alcance; Sprint 3B pendiente según [ROADMAP.md](docs/ROADMAP.md). La evidencia actual está en [SPRINT_3A_VALIDATION.md](docs/SPRINT_3A_VALIDATION.md). La revisión visual quedó pendiente por timeout de autorización de la herramienta; tests de componentes y verificación HTTP aprobados. Los informes de Sprints 1 y 2 conservan sus resultados históricos.
+El alcance y los resultados están documentados en [ROADMAP.md](docs/ROADMAP.md), [SPRINT_3B_VALIDATION.md](docs/SPRINT_3B_VALIDATION.md) y [PHASE_4A_VALIDATION.md](docs/PHASE_4A_VALIDATION.md).

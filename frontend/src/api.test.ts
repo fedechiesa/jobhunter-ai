@@ -1,9 +1,42 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe('API client', () => {
+  it('rejects a public API destination before transferring CV bytes', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('VITE_API_BASE_URL', 'https://external.example');
+    vi.resetModules();
+    const guarded = await import('./api');
+    await expect(
+      guarded.api.importCV(
+        new File(['%PDF-fictional'], 'fictional.pdf', { type: 'application/pdf' }),
+        null,
+      ),
+    ).rejects.toThrow('API local de loopback');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('uploads raw PDF bytes with a revision guard and without using the filename as a path', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ revision: 'new' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['%PDF-fictional'], '../../fictional.pdf', { type: 'application/pdf' });
+    await api.importCV(file, null);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/cv$/),
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf', 'If-Match': 'none' },
+        body: file,
+      }),
+    );
+  });
   it('encodes filters without changing pagination', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
     vi.stubGlobal('fetch', fetchMock);
@@ -17,6 +50,12 @@ describe('API client', () => {
   it('distinguishes concurrent synchronization from a missing profile', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 409 }));
     await expect(api.sync()).rejects.toThrow('Ya hay una sincronización en curso');
+  });
+  it('reports a stale application without confusing it with profile setup', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 409 }));
+    await expect(
+      api.updateApplication(1, { notes: 'Test note', expected_updated_at: '2026-11-25T12:00:00Z' }),
+    ).rejects.toThrow('La candidatura fue editada desde otra pestaña');
   });
   it('treats a missing profile as the first-run state', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));

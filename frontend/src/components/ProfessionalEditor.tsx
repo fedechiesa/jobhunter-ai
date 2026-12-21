@@ -40,6 +40,39 @@ export function ProfessionalEditor({
   value: ProfessionalDetails;
   onChange: (value: ProfessionalDetails) => void;
 }) {
+  const pendingGroups = [
+    {
+      label: 'Competencias',
+      names: value.skills
+        .filter((item) => item.confirmation === 'pending')
+        .map((item) => item.name),
+    },
+    {
+      label: 'Estudios',
+      names: value.education
+        .filter((item) => item.confirmation === 'pending')
+        .map((item) => item.title || 'Sin título'),
+    },
+    {
+      label: 'Trabajos',
+      names: value.work_experience
+        .filter((item) => item.confirmation === 'pending')
+        .map((item) => item.role || 'Sin rol'),
+    },
+    {
+      label: 'Proyectos',
+      names: value.projects
+        .filter((item) => item.confirmation === 'pending')
+        .map((item) => item.name || 'Sin nombre'),
+    },
+    {
+      label: 'Idiomas',
+      names: value.languages
+        .filter((item) => item.confirmation === 'pending')
+        .map((item) => item.name || 'Sin nombre'),
+    },
+  ].filter((group) => group.names.length);
+  const pendingCount = pendingGroups.reduce((total, group) => total + group.names.length, 0);
   function field<K extends keyof ProfessionalDetails>(key: K, next: ProfessionalDetails[K]) {
     onChange({ ...value, [key]: next });
   }
@@ -62,10 +95,23 @@ export function ProfessionalEditor({
   return (
     <div className="professional-editor">
       <p className="muted">
-        Información declarada por vos. Pendiente no significa verificada por terceros. No incluyas
-        datos de contacto ni información sensible. Estudios y proyectos no se cuentan como
-        experiencia IT remunerada.
+        Información declarada por vos. Confirmá cada entrada desde su campo Confirmación y guardá el
+        perfil para usarla en la preparación. Los años IT remunerados se declaran por separado.
       </p>
+      <details className="profile-review" open>
+        <summary>Información pendiente de confirmar ({pendingCount})</summary>
+        {pendingCount ? (
+          <ul>
+            {pendingGroups.map((group) => (
+              <li key={group.label}>
+                <strong>{group.label}</strong> · {group.names.join(', ')}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No hay entradas pendientes en este formulario.</p>
+        )}
+      </details>
       <div className="form-grid">
         <label>
           País de residencia (ISO, dos letras)
