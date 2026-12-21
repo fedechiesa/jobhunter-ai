@@ -6,9 +6,21 @@ interface Props {
   matching: boolean;
   hasProfile: boolean;
   onMatch: (id: number) => void;
+  tracked: boolean;
+  canTrack: boolean;
+  onTrack: () => void;
 }
 
-export function JobCard({ job, busy, matching, hasProfile, onMatch }: Props) {
+export function JobCard({
+  job,
+  busy,
+  matching,
+  hasProfile,
+  onMatch,
+  tracked,
+  canTrack,
+  onTrack,
+}: Props) {
   const score = job.match_score;
   const mode: Record<string, string> = {
     remote: 'Remoto',
@@ -213,6 +225,9 @@ export function JobCard({ job, busy, matching, hasProfile, onMatch }: Props) {
           {matching ? 'Calculando…' : score ? 'Recalcular' : 'Calcular match'}
         </button>
         {!hasProfile && <small>Guardá tu perfil para evaluar.</small>}
+        <button type="button" className="secondary" disabled={busy || !canTrack} onClick={onTrack}>
+          {tracked ? 'Ver candidatura' : 'Guardar como candidata'}
+        </button>
       </div>
     </article>
   );

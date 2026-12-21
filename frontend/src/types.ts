@@ -85,6 +85,7 @@ export interface Job extends JobInput {
   availability?: string;
   discovery_status?: string;
   workplace_type?: string;
+  duplicate_of_id?: number | null;
   search_priority?: number;
   seniority?: string;
   requirements_inferred?: boolean;
@@ -107,6 +108,90 @@ export interface Evidence {
   value: string | number | null;
   status: string;
   evidence: string;
+}
+
+export type ApplicationStatus =
+  'saved' | 'review' | 'ready' | 'applied' | 'interview' | 'rejected' | 'closed';
+
+export interface ApplicationFields {
+  status: ApplicationStatus;
+  applied_on: string | null;
+  next_action: string;
+  next_action_on: string | null;
+  notes: string;
+  draft: string;
+}
+
+export interface ApplicationSummary extends Omit<ApplicationFields, 'notes' | 'draft'> {
+  id: number;
+  job: Pick<Job, 'id' | 'title' | 'company' | 'url' | 'apply_url'>;
+  updated_at: string;
+}
+
+export interface ApplicationDetail extends ApplicationSummary, ApplicationFields {
+  job: Job;
+  created_at: string;
+  history: Array<{
+    id: number;
+    previous_status: ApplicationStatus | null;
+    status: ApplicationStatus;
+    changed_fields: Array<keyof ApplicationFields>;
+    created_at: string;
+  }>;
+}
+
+export type CVFactKind = 'name' | 'skill' | 'education' | 'project' | 'work' | 'language';
+export interface CVFact {
+  id: string;
+  kind: CVFactKind;
+  label: string;
+  detail: string;
+  confirmed: boolean;
+  technologies: string[];
+  project_kind: 'unknown' | 'academic' | 'personal';
+  paid: boolean | null;
+  level: ProfessionalDetails['languages'][number]['level'];
+  evidence: string;
+  origin: 'pdf_text' | 'user_review';
+}
+
+export interface MasterCV {
+  revision: string;
+  imported_at: string;
+  updated_at: string;
+  text: string;
+  facts: CVFact[];
+  warnings: string[];
+}
+
+export interface Preparation {
+  algorithm: string;
+  basis_hash: string;
+  cv_revision: string | null;
+  requirements: Array<{
+    requirement: string;
+    status: 'accredited' | 'partial' | 'unknown' | 'missing';
+    reason: string;
+    evidence: Array<CVFact & { source: 'profile' | 'cv' }>;
+  }>;
+  conflicts: string[];
+  relevant_projects: Array<CVFact & { source: 'profile' | 'cv' }>;
+  skill_score: number | null;
+  presentation: string;
+  answers: Array<{ question: string; answer: string }>;
+  suggested_body: string;
+}
+
+export interface ApplicationDraft {
+  id: number;
+  application_id: number;
+  title: string;
+  body: string;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  stale: boolean;
+  cv_revision: string | null;
 }
 
 export interface JobFilters {

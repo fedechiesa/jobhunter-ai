@@ -1,4 +1,11 @@
 import type {
+  ApplicationDetail,
+  ApplicationFields,
+  ApplicationSummary,
+  ApplicationDraft,
+  CVFact,
+  MasterCV,
+  Preparation,
   Job,
   JobFilters,
   JobInput,
@@ -27,9 +34,21 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 10_00
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const destination = new URL(BASE);
+    if (
+      !['127.0.0.1', 'localhost', '[::1]'].includes(destination.hostname) ||
+      !['http:', 'https:'].includes(destination.protocol)
+    ) {
+      throw new ApiError(
+        403,
+        'JobHunter requiere una API local de loopback para proteger tus datos.',
+      );
+    }
     const response = await fetch(`${BASE}${path}`, {
       ...options,
-      headers: options?.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: options?.body
+        ? { 'Content-Type': 'application/json', ...options.headers }
+        : options?.headers,
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -38,14 +57,18 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 10_00
         409:
           path === '/sync'
             ? 'Ya hay una sincronización en curso. Esperá a que termine.'
-            : 'Guardá tu perfil antes de calcular compatibilidad.',
+            : path.startsWith('/applications/')
+              ? 'La candidatura fue editada desde otra pestaña. Copiá tus cambios y volvé a abrirla para revisar la versión guardada.'
+              : 'Guardá tu perfil antes de calcular compatibilidad.',
         422: 'Revisá los campos: hay valores inválidos o demasiado largos.',
         503: 'La base de datos no está disponible. Revisá PostgreSQL e intentá de nuevo.',
       };
-      throw new ApiError(
-        response.status,
-        messages[response.status] ?? 'No se pudo completar la operación.',
-      );
+      let message = messages[response.status] ?? 'No se pudo completar la operación.';
+      if (path.startsWith('/cv') || path.includes('/drafts') || path.endsWith('/preparation')) {
+        const error = await response.json().catch(() => null);
+        if (typeof error?.detail === 'string') message = error.detail;
+      }
+      throw new ApiError(response.status, message);
     }
     return (await response.json()) as T;
   } catch (error) {
@@ -81,6 +104,61 @@ export const api = {
     request<Profile>('/profile', { method: 'PUT', body: JSON.stringify(data) }),
   profileDraft: () => request<ProfileInput>('/profile/draft'),
   match: (id: number) => request<MatchScore>(`/jobs/${id}/match`, { method: 'POST' }),
+  applications: () => request<ApplicationSummary[]>('/applications'),
+  cv: () => request<MasterCV | null>('/cv'),
+  importCV: (file: File, revision: string | null) =>
+    request<MasterCV>(
+      '/cv',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf', 'If-Match': revision ?? 'none' },
+        body: file,
+      },
+      25000,
+    ),
+  reviewCV: (cv: MasterCV, facts: CVFact[]) =>
+    request<MasterCV>('/cv/review', {
+      method: 'PUT',
+      body: JSON.stringify({
+        revision: cv.revision,
+        expected_updated_at: cv.updated_at,
+        facts: facts.map(({ evidence: _evidence, origin: _origin, ...fact }) => fact),
+      }),
+    }),
+  deleteCV: (revision: string) =>
+    request<{ deleted: boolean }>('/cv', { method: 'DELETE', headers: { 'If-Match': revision } }),
+  preparation: (id: number) => request<Preparation>(`/applications/${id}/preparation`),
+  drafts: (id: number) => request<ApplicationDraft[]>(`/applications/${id}/drafts`),
+  createDraft: (id: number, data: { title: string; body: string; basis_hash: string }) =>
+    request<ApplicationDraft>(`/applications/${id}/drafts`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateDraft: (
+    id: number,
+    draftId: number,
+    data: { title?: string; body?: string; approve?: boolean; expected_updated_at: string },
+  ) =>
+    request<ApplicationDraft>(`/applications/${id}/drafts/${draftId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteDraft: (id: number, draftId: number) =>
+    request<{ deleted: boolean }>(`/applications/${id}/drafts/${draftId}`, { method: 'DELETE' }),
+  application: (id: number) => request<ApplicationDetail>(`/applications/${id}`),
+  trackJob: (jobId: number) =>
+    request<ApplicationSummary>('/applications', {
+      method: 'POST',
+      body: JSON.stringify({ job_id: jobId }),
+    }),
+  updateApplication: (
+    id: number,
+    data: Partial<ApplicationFields> & { expected_updated_at?: string },
+  ) =>
+    request<ApplicationDetail>(`/applications/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
   sources: () => request<Source[]>('/sources'),
   updateSource: (id: number, enabled: boolean) =>
     request<Source>(`/sources/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),

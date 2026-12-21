@@ -340,6 +340,127 @@ h1 em {
   gap: 8px;
   flex-wrap: wrap;
 }
+.tracker {
+  margin-block: 30px;
+}
+
+.cv-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 440px;
+  overflow-y: auto;
+  font: inherit;
+}
+
+.cv-manager .cv-fact {
+  border: 1px solid #d7e2d0;
+  padding: 14px;
+  border-radius: 8px;
+  margin-block: 12px;
+}
+
+.cv-manager select {
+  max-width: 100%;
+}
+
+.cv-delete,
+.candidate-assistant {
+  border-top: 1px solid #d7e2d0;
+  margin-top: 24px;
+  padding-block: 20px;
+  overflow-wrap: anywhere;
+}
+
+.candidate-assistant details,
+.draft-list {
+  margin-block: 14px;
+}
+
+.preparation-evidence li {
+  margin-block: 18px;
+}
+
+.requirement-accredited {
+  color: #235b36;
+}
+.requirement-partial {
+  color: #735521;
+}
+.requirement-unknown,
+.requirement-missing {
+  color: #725551;
+}
+
+.tracker-counts,
+.tracker-list {
+  list-style: none;
+  padding: 0;
+}
+
+.tracker-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.tracker-counts li,
+.tracker-list li {
+  padding: 12px 16px;
+  border: 1px solid #d7e2d0;
+  border-radius: 12px;
+  background: white;
+}
+
+.tracker-counts strong {
+  display: block;
+  font-size: 1.35rem;
+}
+
+.tracker-list li {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.tracker-list h3,
+.tracker-list p {
+  margin: 0 0 4px;
+}
+
+.tracker-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tracker-filter select {
+  margin-inline-start: 8px;
+}
+
+.application-preparation select,
+.tracker-filter select {
+  border: 1px solid #cedbc6;
+  background: #fdfefb;
+  border-radius: 6px;
+  padding: 9px 11px;
+  color: #253e2a;
+}
+
+.application-preparation section,
+.profile-review {
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+
+.application-preparation .job-description {
+  white-space: pre-wrap;
+}
+
 .job-description {
   font-size: 13px;
   line-height: 1.7;

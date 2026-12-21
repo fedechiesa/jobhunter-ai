@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { api } from './api';
-import type { Job, MatchScore, Profile } from './types';
+import { emptyProfessional } from './components/ProfessionalEditor';
+import type { ApplicationDetail, Job, MatchScore, Profile } from './types';
 
 vi.mock('./api', () => ({
   PAGE_SIZE: 20,
@@ -13,9 +14,15 @@ vi.mock('./api', () => ({
     createJob: vi.fn(),
     saveProfile: vi.fn(),
     match: vi.fn(),
+    cv: vi.fn(),
+    applications: vi.fn(),
+    application: vi.fn(),
+    trackJob: vi.fn(),
+    updateApplication: vi.fn(),
   },
 }));
 vi.mock('./components/DiscoveryPanel', () => ({ DiscoveryPanel: () => null }));
+vi.mock('./components/CandidateAssistant', () => ({ CandidateAssistant: () => null }));
 
 const profile: Profile = {
   id: 1,
@@ -56,9 +63,124 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(api.jobs).mockResolvedValue([]);
   vi.mocked(api.profile).mockResolvedValue(null);
+  vi.mocked(api.applications).mockResolvedValue([]);
+  vi.mocked(api.cv).mockResolvedValue(null);
 });
 
 describe('dashboard', () => {
+  it('tracks a discovered job and preserves the legacy draft while recording a manual application', async () => {
+    const user = userEvent.setup();
+    const created: ApplicationDetail = {
+      id: 10,
+      job,
+      status: 'saved',
+      applied_on: null,
+      next_action: '',
+      next_action_on: null,
+      notes: '',
+      draft: 'Borrador anterior de Sprint 3B',
+      updated_at: job.created_at,
+      created_at: job.created_at,
+      history: [
+        {
+          id: 1,
+          previous_status: null,
+          status: 'saved',
+          changed_fields: [],
+          created_at: job.created_at,
+        },
+      ],
+    };
+    vi.mocked(api.jobs).mockResolvedValue([job]);
+    vi.mocked(api.profile).mockResolvedValue({
+      ...profile,
+      skills: ['python', 'sql'],
+      professional: {
+        ...emptyProfessional(),
+        skills: [
+          { name: 'python', confirmation: 'user_confirmed' },
+          { name: 'sql', confirmation: 'pending' },
+        ],
+        languages: [
+          { name: 'Inglés', level: 'basic', confirmation: 'user_confirmed' },
+          { name: 'Francés', level: 'advanced', confirmation: 'pending' },
+        ],
+      },
+    });
+    vi.mocked(api.trackJob).mockResolvedValue(created);
+    vi.mocked(api.application).mockResolvedValue(created);
+    vi.mocked(api.updateApplication).mockRejectedValueOnce(new Error('Error temporal'));
+    vi.mocked(api.updateApplication).mockImplementationOnce(async (_id, changes) => ({
+      ...created,
+      ...changes,
+      history: [
+        {
+          id: 2,
+          previous_status: 'saved',
+          status: 'applied',
+          changed_fields: ['status', 'applied_on', 'notes'],
+          created_at: job.created_at,
+        },
+        ...created.history,
+      ],
+    }));
+
+    render(<App />);
+    const tracker = screen.getByRole('region', { name: 'Mis postulaciones' });
+    expect(await within(tracker).findByText(/Guardá una oportunidad/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Guardar como candidata' }));
+    expect(api.trackJob).toHaveBeenCalledWith(job.id);
+    expect(
+      await within(tracker).findByRole('heading', {
+        name: 'Preparar candidatura · Backend Engineer',
+      }),
+    ).toBeInTheDocument();
+    expect(within(tracker).getByRole('link', { name: /Abrir oferta original/ })).toHaveAttribute(
+      'href',
+      job.url,
+    );
+    expect(
+      within(tracker).getByLabelText('Borrador de presentación', { exact: false }),
+    ).toHaveValue('Borrador anterior de Sprint 3B');
+    await user.selectOptions(within(tracker).getByLabelText('Estado'), 'applied');
+    fireEvent.change(within(tracker).getByLabelText('Fecha de postulación'), {
+      target: { value: '2026-11-04' },
+    });
+    await user.type(
+      within(tracker).getByLabelText('Notas de candidatura'),
+      'Enviada desde el portal',
+    );
+    await user.type(
+      within(tracker).getByLabelText('Próxima acción', { exact: true }),
+      'Consultar respuesta',
+    );
+    const save = within(tracker).getByRole('button', { name: 'Guardar candidatura' });
+    await user.click(save);
+    expect(await within(tracker).findByRole('alert')).toHaveTextContent('Error temporal');
+    expect(within(tracker).getByLabelText('Notas de candidatura')).toHaveValue(
+      'Enviada desde el portal',
+    );
+    await user.click(save);
+    expect(
+      await within(tracker).findByText('Cambios de candidatura guardados.'),
+    ).toBeInTheDocument();
+    expect(api.updateApplication).toHaveBeenLastCalledWith(
+      10,
+      expect.objectContaining({
+        status: 'applied',
+        applied_on: '2026-11-04',
+        notes: 'Enviada desde el portal',
+        next_action: 'Consultar respuesta',
+        expected_updated_at: created.updated_at,
+      }),
+    );
+    await user.click(within(tracker).getByText('Historial de cambios (2)'));
+    expect(within(tracker).getByText(/Guardada → Postulada/)).toBeVisible();
+    await user.click(within(tracker).getByRole('button', { name: 'Volver a mis postulaciones' }));
+    expect(within(tracker).getByText('Consultar respuesta', { exact: false })).toBeVisible();
+    await user.selectOptions(within(tracker).getByLabelText('Filtrar postulaciones'), 'saved');
+    expect(within(tracker).getByText('No hay candidaturas en este estado.')).toBeVisible();
+  });
   it('shows loading and then an empty state', async () => {
     render(<App />);
     expect(screen.getByText('Cargando oportunidades…')).toBeInTheDocument();
