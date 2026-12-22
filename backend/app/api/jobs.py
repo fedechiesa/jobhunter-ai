@@ -43,10 +43,13 @@ def list_jobs(
     ]
     | None = None,
     source_id: Annotated[int | None, Query(ge=1)] = None,
+    fit_band: Literal["high", "good", "stretch", "low", "ineligible"] | None = None,
     sort: Literal["newest", "priority", "score", "recommended"] = "newest",
     include_duplicates: bool = False,
 ) -> list[JobPosting]:
     statement = select(JobPosting)
+    if fit_band:
+        statement = statement.where(JobPosting.assessment["fit"]["band"].as_string() == fit_band)
     for field, value in (
         (JobPosting.country, country),
         (JobPosting.seniority, seniority),
@@ -57,6 +60,13 @@ def list_jobs(
             statement = statement.where(field == value)
     if sort == "recommended":
         statement = statement.order_by(
+            case(
+                (JobPosting.assessment["fit"]["band"].as_string() == "high", 0),
+                (JobPosting.assessment["fit"]["band"].as_string() == "good", 1),
+                (JobPosting.assessment["fit"]["band"].as_string() == "low", 3),
+                (JobPosting.assessment["fit"]["band"].as_string() == "ineligible", 4),
+                else_=2,
+            ),
             case(
                 (JobPosting.compatibility == "argentina_priority", 0),
                 (JobPosting.compatibility == "international_alternative", 1),

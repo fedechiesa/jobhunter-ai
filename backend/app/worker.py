@@ -4,12 +4,20 @@ import argparse
 import logging
 import signal
 from threading import Event
+from time import monotonic
 
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
+from app.api.operations import preferences
 from app.core.config import get_settings
 from app.db import get_engine
 from app.discovery.sync import SyncBusy, log_event, synchronize
+
+
+def read_controls(engine, interval):
+    with Session(engine) as session:
+        return preferences(session, interval)
 
 
 def main() -> int:
@@ -32,20 +40,33 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     engine = get_engine()
+    last_run = float("-inf")
+    retry_at = 0.0
     try:
         while not stop.is_set():
             code = 0
             try:
+                controls = read_controls(engine, interval) if not args.once else {}
+                delay = args.interval_seconds or controls.get("interval_seconds", interval)
+                if not args.once and (
+                    not controls["auto_sync"] or monotonic() < max(last_run + delay, retry_at)
+                ):
+                    stop.wait(5)
+                    continue
                 result = synchronize(engine, settings)
                 code = 1 if result.status in {"failed", "partial"} else 0
+                last_run = monotonic()
             except SyncBusy:
                 log_event("sync_skipped", reason="already_running")
+                retry_at = monotonic() + 60
             except (SQLAlchemyError, ValueError):
                 log_event("worker_error", error="database_or_configuration_error")
                 code = 1
             if args.once:
                 return code
-            stop.wait(interval)
+            if code:
+                retry_at = monotonic() + 60
+            stop.wait(5)
     finally:
         engine.dispose()
     return 0

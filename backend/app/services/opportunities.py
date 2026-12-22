@@ -18,15 +18,21 @@ def fact(value, status: str, evidence: str = "") -> dict:
 
 def role_matches(title: str, target_roles: list[str] | None) -> bool:
     families = [
+        (r"data engineer|ingenier.*datos", r"data engineer|ingenier.*datos|analytics engineer"),
+        (
+            r"data quality|calidad.*datos|qa",
+            r"data quality|calidad.*datos|\bqa\b|quality assurance",
+        ),
         (
             r"data analyst|analista.*datos|\bbi\b|business intelligence",
             r"data analyst|analista (?:de )?datos|reporting analyst|\bbi\b|business intelligence",
         ),
         (r"python", r"python"),
         (
-            r"\bai\b|data scien|machine learning|inteligencia artificial",
+            r"\bai\b|data scien|machine learning|inteligencia artificial|soluciones.*ia",
             r"\b(?:ai|ml)[ -]+(?:engineer(?:ing)?|developer|trainee|intern)\b|"
             r"data scien|ciencia de datos|"
+            r"ai solutions|solutions.*ai|"
             r"machine learning.*(?:engineer|trainee)",
         ),
         (

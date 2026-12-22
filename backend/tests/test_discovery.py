@@ -391,3 +391,28 @@ def test_release_corrections_persist_through_repeated_sync(discovery_env, normal
     assert job["experience_years_known"] and job["experience_years"] == 2
     assert job["match_score"]["experience_score"] == 0
     assert job["compatibility"] == "review_needed"
+
+
+def test_resume_skips_committed_source_checkpoints(discovery_env):
+    from app.models import SyncRun
+
+    engine, settings, records, factory, client = discovery_env
+    called = []
+    interrupted = True
+
+    def checkpoint_factory(provider, config):
+        called.append(provider)
+        if provider == "lever" and interrupted:
+            raise KeyboardInterrupt()
+        return factory(provider, config)
+
+    with pytest.raises(KeyboardInterrupt):
+        synchronize(engine, settings, checkpoint_factory)
+    with Session(engine) as session:
+        run = session.scalar(select(SyncRun).order_by(SyncRun.id.desc()).limit(1))
+        assert run.status == "running"
+        assert [result["provider"] for result in run.source_results] == ["greenhouse"]
+    interrupted = False
+    result = synchronize(engine, settings, checkpoint_factory)
+    assert called == ["greenhouse", "lever", "lever"]
+    assert result.status == "success" and len(result.source_results) == 2

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     source_min_interval_seconds: int = Field(default=60, ge=0, le=86400)
     source_error_backoff_seconds: int = Field(default=60, ge=0, le=86400)
     profile_draft_file: Path = ROOT / "private" / "profile.json"
+    serve_frontend: bool = False
 
 
 @lru_cache

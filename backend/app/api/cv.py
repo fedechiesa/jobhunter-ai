@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Header, HTTPException, Request
-from sqlalchemy import delete, text
+from fastapi import APIRouter, Header, HTTPException, Query, Request
+from sqlalchemy import delete, func, select, text
 from starlette.concurrency import run_in_threadpool
 
 from app.api.jobs import Database
@@ -26,6 +26,9 @@ def lock_cv(session) -> None:
 
 def read_cv(cv: MasterCV) -> CVRead:
     return CVRead(
+        id=cv.id,
+        label=cv.label,
+        language=cv.language,
         revision=cv.revision,
         imported_at=cv.imported_at,
         updated_at=cv.updated_at,
@@ -58,8 +61,8 @@ def extract_pdf(data: bytes) -> dict:
 
 
 @router.get("", response_model=CVRead | None)
-def get_cv(session: Database):
-    cv = session.get(MasterCV, 1)
+def get_cv(session: Database, document_id: int = 1):
+    cv = session.get(MasterCV, document_id)
     return read_cv(cv) if cv else None
 
 
@@ -68,6 +71,10 @@ async def import_cv(
     request: Request,
     session: Database,
     previous_revision: Annotated[str, Header(alias="If-Match", max_length=36)],
+    document_id: Annotated[int, Query(ge=1)] = 1,
+    label: Annotated[str, Query(min_length=1, max_length=100)] = "CV principal",
+    language: Annotated[str, Query(pattern="^(es|en|unknown)$")] = "unknown",
+    append: bool = False,
 ):
     if request.headers.get("content-type", "").split(";")[0].strip() != "application/pdf":
         raise HTTPException(status_code=415, detail="Seleccioná un archivo PDF.")
@@ -78,13 +85,17 @@ async def import_cv(
             raise HTTPException(status_code=413, detail="El PDF supera el límite de 5 MiB.")
     parsed = await run_in_threadpool(extract_pdf, bytes(content))
     lock_cv(session)
-    current = session.get(MasterCV, 1)
+    if append:
+        document_id = (session.scalar(select(func.max(MasterCV.id))) or 0) + 1
+    current = session.get(MasterCV, document_id)
     if previous_revision != (current.revision if current else "none"):
         raise HTTPException(status_code=409, detail="El CV cambió. Recargá su revisión.")
     # DB transaction covers the PDF, derived facts and dependent draft deletion atomically.
-    session.execute(delete(MasterCV))
+    session.execute(delete(MasterCV).where(MasterCV.id == document_id))
     cv = MasterCV(
-        id=1,
+        id=document_id,
+        label=label,
+        language=language,
         revision=str(uuid4()),
         pdf=bytes(content),
         sha256=hashlib.sha256(content).hexdigest(),
@@ -98,9 +109,9 @@ async def import_cv(
 
 
 @router.put("/review", response_model=CVRead)
-def review_cv(payload: CVReview, session: Database):
+def review_cv(payload: CVReview, session: Database, document_id: int = 1):
     lock_cv(session)
-    cv = session.get(MasterCV, 1)
+    cv = session.get(MasterCV, document_id)
     if not cv or cv.revision != payload.revision or cv.updated_at != payload.expected_updated_at:
         raise HTTPException(status_code=409, detail="El CV cambió. Recargá su revisión.")
     previous = {fact["id"]: fact for fact in cv.facts}
@@ -128,12 +139,18 @@ def review_cv(payload: CVReview, session: Database):
 def delete_cv(
     session: Database,
     previous_revision: Annotated[str, Header(alias="If-Match", max_length=36)],
+    document_id: int = 1,
 ):
     lock_cv(session)
-    cv = session.get(MasterCV, 1)
+    cv = session.get(MasterCV, document_id)
     if cv is not None:
         if cv.revision != previous_revision:
             raise HTTPException(status_code=409, detail="El CV cambió. Recargá su revisión.")
-        session.execute(delete(MasterCV))
+        session.execute(delete(MasterCV).where(MasterCV.id == document_id))
     session.commit()
     return {"deleted": True}
+
+
+@router.get("/documents", response_model=list[CVRead])
+def list_documents(session: Database):
+    return [read_cv(cv) for cv in session.scalars(select(MasterCV).order_by(MasterCV.id))]

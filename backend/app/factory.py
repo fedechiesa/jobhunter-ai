@@ -2,11 +2,12 @@ from ipaddress import ip_address
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api import applications, cv, discovery, health, jobs, preparation, profile
-from app.core.config import Settings, get_settings
+from app.api import applications, cv, discovery, health, jobs, operations, preparation, profile
+from app.core.config import ROOT, Settings, get_settings
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -49,4 +50,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(applications.router)
     application.include_router(cv.router)
     application.include_router(preparation.router)
+    application.include_router(operations.router)
+    if config.serve_frontend:
+        distribution = ROOT / "frontend" / "dist"
+        if not (distribution / "index.html").is_file():
+            raise RuntimeError("Build the frontend before starting the Windows application")
+        application.mount("/assets", StaticFiles(directory=distribution / "assets"), name="assets")
+
+        @application.get("/", include_in_schema=False)
+        def dashboard_page():
+            return FileResponse(distribution / "index.html")
+
     return application

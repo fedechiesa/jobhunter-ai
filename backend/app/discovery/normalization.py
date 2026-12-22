@@ -124,7 +124,14 @@ def detected_requirements(description: str) -> tuple[list[str], int, bool]:
 
 
 def is_talent_pool(title: str) -> bool:
-    return bool(re.search(r"\b(?:talent[\s-]+pool|bolsa\s+de\s+talento)\b", title, re.IGNORECASE))
+    return bool(
+        re.search(
+            r"\b(?:talent[\s-]+pool|bolsa\s+de\s+talento|future opportunities|"
+            r"general application|spontaneous application|open application)\b",
+            title,
+            re.IGNORECASE,
+        )
+    )
 
 
 def priority(

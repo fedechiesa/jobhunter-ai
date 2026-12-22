@@ -192,6 +192,7 @@ class ApplicationUpdate(InputModel):
     next_action: str = Field(default="", max_length=500)
     next_action_on: date | None = None
     draft: str = Field(default="", max_length=10000)
+    cv_id: int | None = Field(default=None, ge=1)
 
 
 class ApplicationJob(BaseModel):
@@ -208,6 +209,7 @@ class ApplicationSummary(BaseModel):
     id: int
     job: ApplicationJob
     status: ApplicationStatus
+    cv_id: int | None
     applied_on: date | None
     next_action: str
     next_action_on: date | None

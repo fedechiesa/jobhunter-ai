@@ -31,6 +31,30 @@ def reviewed_payload(cv, labels=None):
     return {"revision": cv["revision"], "expected_updated_at": cv["updated_at"], "facts": facts}
 
 
+@pytest.mark.integration
+def test_cv_library_appends_and_preserves_other_document(db_client, db_session):
+    first = upload(db_client).json()
+    second_response = db_client.post(
+        "/cv?append=true&label=English&language=en",
+        content=make_pdf(),
+        headers={"Content-Type": "application/pdf", "If-Match": "none"},
+    )
+    assert second_response.status_code == 200
+    second = second_response.json()
+    assert second["id"] != first["id"] and second["language"] == "en"
+    documents = db_client.get("/cv/documents").json()
+    assert len(documents) == 2
+    assert db_client.get("/cv").json()["revision"] == first["revision"]
+    assert db_client.get(f"/cv?document_id={second['id']}").json()["revision"] == second["revision"]
+    assert (
+        db_client.delete(
+            f"/cv?document_id={second['id']}", headers={"If-Match": second["revision"]}
+        ).status_code
+        == 200
+    )
+    assert db_session.get(MasterCV, 1).revision == first["revision"]
+
+
 def test_data_cv_technologies_and_projects_stay_pending():
     facts = propose_facts(
         "Persona Ejemplo\nTecnologias\nPower BI, Excel, DAX y Python\n"

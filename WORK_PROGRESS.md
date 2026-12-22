@@ -41,7 +41,7 @@ credentials, and generated application content outside Git.
 
 - [x] Read the operational mission and inspect repository identity and initial state.
 - [x] Create the working branch.
-- [ ] Finish baseline checks and data preservation audit.
+- [x] Finish baseline checks and data preservation audit.
 - [ ] Complete implementation blocks and record verification below.
 - [ ] Push and validate CI; integrate only after successful verification.
 
@@ -54,5 +54,23 @@ credentials, and generated application content outside Git.
 
 ## Verification and commits
 
-Pending baseline execution. Each implementation block will update this file with exact
-commands, outcomes, remaining issues, and the next action needed to resume the work.
+- Baseline: 135 backend unit tests and 35 frontend tests passed.
+- Private PostgreSQL custom-format backup and table-count baseline saved under ignored
+  `.local/operational-release/`; 939 jobs, 935 scores, eight sync runs preserved.
+- Isolated PostgreSQL tests use port 55433 because another project owns 5433.
+  The production launcher uses loopback port 8013; no other project is stopped.
+- Backend integration: 182 tests passed, including additive migration checks, per-source
+  crash recovery, CV library preservation and per-application CV selection.
+- Frontend: 35 existing tests passed after daily review, new tracker labels, asynchronous
+  manual discovery and CV selection integration. Additional operational UI tests pending.
+- Eighteen public boards configured after live provider verification (eight previously).
+  Rejected 404/timeout candidates are not configured. Public talent pipelines are excluded.
+- No LLM provider is configured. Confirmed-fact templates remain fully local.
+- Implemented migration 0006, persistent worker controls, sync history/checkpoints, global
+  review counts, five evidence-based fit bands, broader target role families, additive CV
+  documents and nine application states. Production migration not applied yet.
+- Windows supervisor and launchers implemented; runtime verification, startup registration,
+  full audits, source sync and release integration remain pending.
+- Dev Command Center opens project folders but has no launch-command configuration.
+  Verify its folder action plus the JobHunter launcher; avoid adding command execution
+  to another project during this release.
