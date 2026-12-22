@@ -107,6 +107,10 @@ def save_snapshot(
         job.search_priority, job.seniority = priority(
             job.title, job.description, job.location, years, known, preferences
         )
+        job.assessment = {
+            **(job.assessment or {}),
+            "description_available": incoming.description_available,
+        }
         classify_job(job, profile)
         job.assessment["workplace"]["status"] = (
             "unknown"
@@ -162,17 +166,33 @@ def synchronize(
         try:
             with Session(engine) as session:
                 sources = ensure_sources(session, settings)
+                interrupted = session.scalar(
+                    select(SyncRun)
+                    .where(SyncRun.status == "running")
+                    .order_by(SyncRun.id.desc())
+                    .limit(1)
+                )
+                completed = [
+                    r
+                    for r in (interrupted.source_results if interrupted else [])
+                    if r.get("status") == "success"
+                ]
                 session.execute(
                     update(SyncRun)
                     .where(SyncRun.status == "running")
                     .values(status="interrupted", finished_at=datetime.now(UTC))
                 )
-                run = SyncRun(status="running", source_results=[])
+                run = SyncRun(status="running", source_results=completed)
                 session.add(run)
                 session.commit()
                 run_id = run.id
-                source_ids = [source.id for source in sources if source.enabled]
-            results = []
+                completed_ids = {r["source_id"] for r in completed}
+                source_ids = [
+                    source.id
+                    for source in sources
+                    if source.enabled and source.id not in completed_ids
+                ]
+            results = list(completed)
             log_event("sync_started", run_id=run_id, sources=len(source_ids))
             for source_id in source_ids:
                 with Session(engine) as session:
@@ -188,6 +208,8 @@ def synchronize(
                                 "status": "deferred",
                             }
                         )
+                        session.get(SyncRun, run_id).source_results = list(results)
+                        session.commit()
                         continue
                     source.last_attempt_at = datetime.now(UTC)
                     board = BoardConfig(
@@ -253,6 +275,8 @@ def synchronize(
                             source.enabled = False
                         session.commit()
                     results.append(result)
+                    session.get(SyncRun, run_id).source_results = list(results)
+                    session.commit()
                     log_event("source_finished", run_id=run_id, **result)
             with Session(engine) as session:
                 run = session.get(SyncRun, run_id)

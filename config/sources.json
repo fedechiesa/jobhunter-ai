@@ -1,10 +1,128 @@
 [
-  {"provider": "greenhouse", "board_token": "canonical", "company": "Canonical", "region": "global", "enabled": true},
-  {"provider": "lever", "board_token": "dlocal", "company": "dLocal", "region": "global", "enabled": true},
-  {"provider": "ashby", "board_token": "Ashby", "company": "Ashby", "region": "global", "enabled": true},
-  {"provider": "greenhouse", "board_token": "sezzle", "company": "Sezzle", "region": "global", "enabled": true},
-  {"provider": "lever", "board_token": "despegar", "company": "Despegar", "region": "global", "enabled": true},
-  {"provider": "ashby", "board_token": "silver", "company": "Silver.dev", "region": "global", "enabled": true},
-  {"provider": "lever", "board_token": "RyzLabs", "company": "RYZ Labs", "region": "global", "enabled": true},
-  {"provider": "lever", "board_token": "muttdata", "company": "Mutt Data", "region": "global", "enabled": true}
+  {
+    "provider": "greenhouse",
+    "board_token": "canonical",
+    "company": "Canonical",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "lever",
+    "board_token": "dlocal",
+    "company": "dLocal",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "Ashby",
+    "company": "Ashby",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "greenhouse",
+    "board_token": "sezzle",
+    "company": "Sezzle",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "lever",
+    "board_token": "despegar",
+    "company": "Despegar",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "silver",
+    "company": "Silver.dev",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "lever",
+    "board_token": "RyzLabs",
+    "company": "RYZ Labs",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "lever",
+    "board_token": "muttdata",
+    "company": "Mutt Data",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "lever",
+    "board_token": "aleph",
+    "company": "Aleph",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "belvo",
+    "company": "Belvo",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "anyone-ai",
+    "company": "Anyone AI",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "truelogic",
+    "company": "Truelogic",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "greenhouse",
+    "board_token": "gitlab",
+    "company": "GitLab",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "elevenlabs",
+    "company": "ElevenLabs",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "linear",
+    "company": "Linear",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "mercor",
+    "company": "Mercor",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "ashby",
+    "board_token": "livekit",
+    "company": "LiveKit",
+    "region": "global",
+    "enabled": true
+  },
+  {
+    "provider": "greenhouse",
+    "board_token": "grafanalabs",
+    "company": "Grafana Labs",
+    "region": "global",
+    "enabled": true
+  }
 ]

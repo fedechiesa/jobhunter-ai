@@ -23,6 +23,9 @@ vi.mock('./api', () => ({
 }));
 vi.mock('./components/DiscoveryPanel', () => ({ DiscoveryPanel: () => null }));
 vi.mock('./components/CandidateAssistant', () => ({ CandidateAssistant: () => null }));
+vi.mock('./components/DailyReview', () => ({ DailyReview: () => null }));
+vi.mock('./components/CVLibrary', () => ({ CVLibrary: () => null }));
+vi.mock('./components/CVSelector', () => ({ CVSelector: () => null }));
 
 const profile: Profile = {
   id: 1,
@@ -175,7 +178,7 @@ describe('dashboard', () => {
       }),
     );
     await user.click(within(tracker).getByText('Historial de cambios (2)'));
-    expect(within(tracker).getByText(/Guardada → Postulada/)).toBeVisible();
+    expect(within(tracker).getByText(/Interesante → Postulada/)).toBeVisible();
     await user.click(within(tracker).getByRole('button', { name: 'Volver a mis postulaciones' }));
     expect(within(tracker).getByText('Consultar respuesta', { exact: false })).toBeVisible();
     await user.selectOptions(within(tracker).getByLabelText('Filtrar postulaciones'), 'saved');

@@ -167,15 +167,30 @@ class PublicBoardProvider:
                 row.get("categories", {}).get("allLocations")
                 or [row.get("categories", {}).get("location", "")]
             )
-            description = row.get("descriptionPlain") or plain_text(row.get("description", ""))
+            description = (
+                row.get("descriptionPlain")
+                or row.get("descriptionBodyPlain")
+                or plain_text(row.get("descriptionBody") or row.get("description") or "")
+            )
             sections = [
                 plain_text(item["text"] + "\n" + item["content"]) for item in row.get("lists", [])
             ]
-            description = "\n".join([description, *sections, row.get("additionalPlain", "")])
+            description = "\n".join(
+                dict.fromkeys(
+                    [
+                        row.get("openingPlain") or "",
+                        description,
+                        *sections,
+                        row.get("additionalPlain") or "",
+                    ]
+                )
+            ).strip()
             return NormalizedJob(
                 external_id=row["id"],
                 title=row["text"],
-                description=description,
+                description=description
+                or "La fuente no publica una descripción. Revisá la publicación original.",
+                description_available=bool(description),
                 location=location[:200],
                 location_details=location,
                 workplace_confirmed=row.get("workplaceType")

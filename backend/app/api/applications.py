@@ -9,7 +9,7 @@ from sqlalchemy.orm import joinedload
 
 from app.api.jobs import Database, find_job
 from app.discovery.normalization import canonical_url
-from app.models import ApplicationEvent, JobApplication, JobPosting
+from app.models import ApplicationEvent, JobApplication, JobPosting, MasterCV
 from app.schemas import ApplicationCreate, ApplicationRead, ApplicationSummary, ApplicationUpdate
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -89,6 +89,8 @@ def update_application(
         raise HTTPException(status_code=404, detail="Application not found")
     previous_status = application.status
     fields = payload.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
+    if fields.get("cv_id") is not None and session.get(MasterCV, fields["cv_id"]) is None:
+        raise HTTPException(status_code=422, detail="CV not found")
     changes = {
         field: value for field, value in fields.items() if getattr(application, field) != value
     }

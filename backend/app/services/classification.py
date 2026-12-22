@@ -1,4 +1,5 @@
 from app.models import CandidateProfile, JobPosting
+from app.services.fit import assess_fit
 from app.services.opportunities import assess
 
 
@@ -52,6 +53,12 @@ def classify_job(job: JobPosting, profile: CandidateProfile | None = None) -> No
     previous_workplace = (job.assessment or {}).get("workplace")
     if previous_workplace:
         result["workplace"] = previous_workplace
+    result["description_available"] = (job.assessment or {}).get("description_available", True)
+    if not result["description_available"]:
+        result["reasons"].append("La fuente no publicó descripción; requisitos sin verificar.")
+        if result["category"] not in {"deprioritized"}:
+            result["category"] = "review_needed"
+    result["fit"] = assess_fit(job, profile, result)
     job.assessment = result
     job.country = result["country"]
     job.compatibility = result["category"]

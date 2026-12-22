@@ -47,10 +47,16 @@ def test_master_cv_upgrade_preserves_tracker_notes_and_history(migrated_engine):
         }
         command.upgrade(config, "head")
         command.check(config)
-        assert before == {
+        after = {
             table: connection.execute(text(f"SELECT to_jsonb(t) FROM {table} t ORDER BY id")).all()
             for table in tables
         }
+        # Additive columns may appear, but every pre-existing value must remain exact.
+        for table in tables:
+            assert len(after[table]) == len(before[table])
+            for old, new in zip(before[table], after[table], strict=True):
+                assert old[0] == {key: new[0][key] for key in old[0]}
+        assert after["job_applications"][0][0]["cv_id"] is None
         assert connection.scalar(text("SELECT count(*) FROM master_cv")) == 0
         assert connection.scalar(text("SELECT count(*) FROM application_drafts")) == 0
         connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))

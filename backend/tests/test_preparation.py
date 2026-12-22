@@ -19,6 +19,33 @@ def application_url(client, payload):
     return f"/applications/{item['id']}"
 
 
+def test_selecting_another_cv_preserves_drafts_and_invalidates_approval(db_client, job_payload):
+    from tests.pdf_helpers import make_pdf
+
+    first = upload(db_client).json()
+    url = application_url(db_client, job_payload)
+    basis = db_client.get(url + "/preparation").json()
+    draft = db_client.post(
+        url + "/drafts",
+        json={
+            "title": "Reviewed version",
+            "body": "Human review required",
+            "basis_hash": basis["basis_hash"],
+        },
+    ).json()
+    second = db_client.post(
+        "/cv?append=true&language=en&label=English",
+        content=make_pdf(),
+        headers={"Content-Type": "application/pdf", "If-Match": "none"},
+    ).json()
+    assert db_client.get(url + "/drafts").json()[0]["id"] == draft["id"]
+    assert db_client.patch(url, json={"cv_id": second["id"]}).status_code == 200
+    assert db_client.get(url + "/preparation").json()["cv_revision"] == second["revision"]
+    assert db_client.get(url + "/drafts").json()[0]["stale"] is True
+    assert db_client.get("/cv").json()["revision"] == first["revision"]
+    assert db_client.patch(url, json={"cv_id": 999999}).status_code == 422
+
+
 def test_evidence_distinguishes_projects_pending_facts_and_paid_years(db_client, job_payload):
     profile = {
         "skills": ["python", "react"],

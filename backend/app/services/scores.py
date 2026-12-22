@@ -7,8 +7,19 @@ from app.services.matching import calculate_match
 
 
 def persist_match(session: Session, profile: CandidateProfile, job: JobPosting) -> MatchScore:
+    candidate = ProfileInput.model_validate(profile, from_attributes=True)
+    if candidate.professional:
+        candidate = candidate.model_copy(
+            update={
+                "skills": [
+                    skill.name
+                    for skill in candidate.professional.skills
+                    if skill.confirmation == "user_confirmed"
+                ]
+            }
+        )
     result = calculate_match(
-        ProfileInput.model_validate(profile, from_attributes=True),
+        candidate,
         JobCreate(
             title=job.title,
             company=job.company,
@@ -19,6 +30,7 @@ def persist_match(session: Session, profile: CandidateProfile, job: JobPosting) 
             experience_years=job.experience_years,
         ),
         geography=(job.assessment or {}).get("geography"),
+        experience_known=job.experience_years_known is not False,
     )
     match = session.scalar(select(MatchScore).where(MatchScore.job_id == job.id))
     if match is None:

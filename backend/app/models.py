@@ -155,7 +155,7 @@ class SyncRun(Base):
 
 
 ApplicationStatus = Literal[
-    "saved", "review", "ready", "applied", "interview", "rejected", "closed"
+    "new", "saved", "review", "ready", "applied", "interview", "rejected", "closed", "offer"
 ]
 
 
@@ -174,6 +174,7 @@ class JobApplication(Base):
     next_action: Mapped[str] = mapped_column(Text, server_default="")
     next_action_on: Mapped[date | None] = mapped_column(Date)
     draft: Mapped[str] = mapped_column(Text, server_default="")
+    cv_id: Mapped[int | None] = mapped_column(ForeignKey("master_cv.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     job: Mapped[JobPosting] = relationship()
@@ -193,10 +194,14 @@ class ApplicationEvent(Base):
 
 class MasterCV(Base):
     __tablename__ = "master_cv"
-    __table_args__ = (CheckConstraint("id = 1", name="ck_master_cv_single_user"),)
+    __table_args__ = (CheckConstraint("id > 0", name="ck_master_cv_positive_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     revision: Mapped[str] = mapped_column(String(36), unique=True)
+    label: Mapped[str] = mapped_column(
+        String(100), default="CV principal", server_default="CV principal"
+    )
+    language: Mapped[str] = mapped_column(String(10), default="unknown", server_default="unknown")
     pdf: Mapped[bytes] = mapped_column(LargeBinary)
     sha256: Mapped[str] = mapped_column(String(64))
     extracted_text: Mapped[str] = mapped_column(Text)
@@ -221,3 +226,15 @@ class ApplicationDraft(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OperationSettings(Base):
+    __tablename__ = "operation_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_operations_single_user"),
+        CheckConstraint("interval_seconds BETWEEN 60 AND 604800", name="ck_operations_interval"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    auto_sync: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    interval_seconds: Mapped[int] = mapped_column(Integer, server_default="3600")
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

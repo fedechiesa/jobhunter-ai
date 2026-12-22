@@ -7,6 +7,16 @@ afterEach(() => {
 });
 
 describe('API client', () => {
+  it('uses its own production origin even when a development API URL is configured', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000');
+    vi.resetModules();
+    const production = await import('./api');
+    await production.api.jobs();
+    expect(new URL(fetchMock.mock.calls[0][0]).origin).toBe(window.location.origin);
+  });
   it('rejects a public API destination before transferring CV bytes', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -50,6 +60,7 @@ describe('API client', () => {
   it('distinguishes concurrent synchronization from a missing profile', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 409 }));
     await expect(api.sync()).rejects.toThrow('Ya hay una sincronización en curso');
+    await expect(api.startSync()).rejects.toThrow('Ya hay una sincronización en curso');
   });
   it('reports a stale application without confusing it with profile setup', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 409 }));

@@ -27,6 +27,9 @@ class CVFact(CVFactInput):
 
 
 class CVRead(BaseModel):
+    id: int
+    label: str
+    language: str
     revision: str
     imported_at: datetime
     updated_at: datetime

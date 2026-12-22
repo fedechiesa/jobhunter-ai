@@ -75,6 +75,28 @@ def modality(value: str | None, location: str = "") -> str:
 
 
 TECHNOLOGIES = [
+    "power bi",
+    "power query",
+    "excel",
+    "dax",
+    "tableau",
+    "looker",
+    "etl",
+    "airflow",
+    "dbt",
+    "spark",
+    "pyspark",
+    "snowflake",
+    "bigquery",
+    "databricks",
+    "aws",
+    "azure",
+    "gcp",
+    "git",
+    "pytest",
+    "selenium",
+    "playwright",
+    "kubernetes",
     "python",
     "sql",
     "postgresql",
@@ -124,7 +146,14 @@ def detected_requirements(description: str) -> tuple[list[str], int, bool]:
 
 
 def is_talent_pool(title: str) -> bool:
-    return bool(re.search(r"\b(?:talent[\s-]+pool|bolsa\s+de\s+talento)\b", title, re.IGNORECASE))
+    return bool(
+        re.search(
+            r"\b(?:talent[\s-]+pool|bolsa\s+de\s+talento|future opportunities|"
+            r"general application|spontaneous application|open application)\b",
+            title,
+            re.IGNORECASE,
+        )
+    )
 
 
 def priority(

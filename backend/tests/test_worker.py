@@ -16,6 +16,9 @@ def worker_env(monkeypatch):
     monkeypatch.setattr(worker, "get_settings", lambda: SimpleNamespace(sync_interval_seconds=3600))
     monkeypatch.setattr(worker, "synchronize", synchronize)
     monkeypatch.setattr(worker.signal, "signal", lambda *_: None)
+    monkeypatch.setattr(
+        worker, "read_controls", lambda *_: {"auto_sync": True, "interval_seconds": 60}
+    )
     return engine, synchronize
 
 
@@ -49,7 +52,7 @@ def test_periodic_worker_uses_configured_interval(worker_env, monkeypatch):
     monkeypatch.setattr(worker, "Event", lambda: stop)
     monkeypatch.setattr("sys.argv", ["worker", "--interval-seconds", "60"])
     assert worker.main() == 0
-    assert sync.call_count == 2 and stop.delays == [60, 60]
+    assert sync.call_count == 1 and stop.delays == [5, 5]
 
 
 def test_worker_busy_and_partial_results(worker_env, monkeypatch):

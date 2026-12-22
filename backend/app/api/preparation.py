@@ -19,7 +19,7 @@ def preparation_context(application_id, session):
     profile = session.scalar(
         select(CandidateProfile).where(CandidateProfile.id == 1).with_for_update()
     )
-    cv = session.get(MasterCV, 1)
+    cv = session.get(MasterCV, application.cv_id or 1)
     return prepare(application.job, profile, cv)
 
 

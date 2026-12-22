@@ -783,3 +783,99 @@ footer {
     transition: none !important;
   }
 }
+
+/* Operational daily review uses the existing visual language. */
+.daily-review {
+  background: #fff;
+  border: 1px solid #dce5dd;
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.daily-review .stats {
+  margin: 20px 0;
+}
+.daily-review > details,
+.daily-review > button {
+  margin-top: 18px;
+}
+.daily-shortlist {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+.daily-shortlist li {
+  padding: 12px 16px;
+  background: #f4f7f2;
+  border-radius: 10px;
+}
+.daily-shortlist a {
+  font-weight: 650;
+}
+.daily-shortlist span,
+.run-history > li > span {
+  display: block;
+  color: #60756d;
+  font-size: 13px;
+}
+.run-history {
+  padding-left: 24px;
+  max-height: 440px;
+  overflow: auto;
+}
+.run-history > li {
+  padding: 10px 0;
+  border-bottom: 1px solid #e5ece5;
+}
+.cv-library {
+  margin: 18px 0;
+  padding: 22px;
+  background: #f5f8f3;
+  border-radius: 14px;
+}
+.cv-library > label,
+.cv-library > details {
+  display: block;
+  margin-top: 16px;
+}
+.cv-selection {
+  margin: 18px 0;
+  max-width: 620px;
+}
+.fit-band {
+  background: #eef4ea;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.fit-high,
+.fit-good {
+  color: #186348;
+}
+.fit-stretch {
+  color: #856223;
+  background: #fff6df;
+}
+.fit-low,
+.fit-ineligible {
+  color: #9a3c36;
+  background: #fff0ed;
+}
+.fit-evidence {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.manual-careers li {
+  margin: 8px 0;
+}
+@media (max-width: 700px) {
+  .daily-review {
+    padding: 18px;
+  }
+  .daily-review .section-heading {
+    align-items: stretch;
+    gap: 14px;
+    flex-direction: column;
+  }
+}

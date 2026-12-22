@@ -4,6 +4,15 @@
 
 Plataforma personal para descubrir ofertas, analizar compatibilidad y preparar candidaturas desde datos confirmados. **Sprints 1 a 3B y Fase 4A implementados localmente.** Uso local y de un solo usuario.
 
+**Operational Release:** resumen diario global, 18 fuentes públicas verificadas, cinco
+bandas de compatibilidad explicables, biblioteca privada de CV por idioma y candidatura,
+nueve estados de seguimiento, historial y reanudación por fuente, y aplicación Windows
+independiente de Codex. [Uso diario e instalación](docs/OPERATIONAL_RELEASE.md).
+
+En una instalación preparada, abrí **`Iniciar JobHunter.cmd`** y usá
+[JobHunter local](http://127.0.0.1:8013). `Estado JobHunter.cmd` comprueba la instancia;
+`Detener JobHunter.cmd` cierra API y worker sin detener PostgreSQL.
+
 El descubrimiento usa las APIs públicas de lectura de Greenhouse, Lever y Ashby para tableros configurados. La preparación y el seguimiento ocurren localmente. La postulación se hace de forma manual en el portal original.
 
 ## Stack real
