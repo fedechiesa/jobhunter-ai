@@ -68,7 +68,7 @@ def calculate_match(
         )
         if profile.professional.residence_country != "AR":
             location_score = 0.0
-        version = "deterministic-v1.2-ar"
+        version = "deterministic-v1.3-ar"
     return MatchResult(
         score=round(skill_score * 0.7 + experience_score * 0.2 + location_score * 0.1, 2),
         skill_score=round(skill_score, 2),

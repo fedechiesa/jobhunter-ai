@@ -42,7 +42,7 @@ credentials, and generated application content outside Git.
 - [x] Read the operational mission and inspect repository identity and initial state.
 - [x] Create the working branch.
 - [x] Finish baseline checks and data preservation audit.
-- [ ] Complete implementation blocks and record verification below.
+- [x] Complete implementation blocks and record verification below.
 - [ ] Push and validate CI; integrate only after successful verification.
 
 ## Decisions and known limitations
@@ -88,3 +88,31 @@ credentials, and generated application content outside Git.
 - Dev Command Center opens project folders but has no launch-command configuration.
   Verify its folder action plus the JobHunter launcher; avoid adding command execution
   to another project during this release.
+
+### Operational verification update
+
+- Migration and private CV preparation complete. Current original-row counts only grew;
+  old records and histories remain available. No private data added to tracked files.
+- Browser E2E passed after correcting production-origin configuration. A real candidate
+  and pending draft remain for review, with zero real submissions and zero approvals.
+- Extended BI/data/QA technology detection after seeing a real Power BI requirement.
+- Resumed run completed successfully across all 18 sources. Normal stop, duplicate-start,
+  supervisor crash cleanup and restart verified. User autostart enabled without a task.
+- Latest local checks: 188 backend tests and 40 frontend tests passed, lint/format/build
+  pass, zero known vulnerabilities in both dependency audits. Final async-lock test added.
+- Next: final full-suite check, update validation evidence, privacy review, publish branch,
+  observe Actions and integrate only with green CI and an unchanged remote base.
+
+### Final local checks
+
+- Final backend suite: 190 passed. Frontend: 40 passed. Ruff and Prettier clean;
+  TypeScript checks and production build pass. Both audits show zero known vulnerabilities.
+- Browser verified the BI gap correction (Power BI/ETL unconfirmed, SQL confirmed), stale
+  draft detection, Spanish/English CV selection, two unapproved draft versions, and manual
+  asynchronous discovery. The candidate remains in preparation; nothing was submitted.
+- Fixed Spanish benefits headings being treated as mandatory requirements. Scoring and
+  classification versions now identify the operational rules explicitly.
+- Windows supervisor launch now detaches from a disposable caller process job using the
+  separation flag permitted by Windows; child containment remains limited to our API/worker.
+- Remaining release gate: publish branch, verify Actions, confirm unchanged remote main,
+  then integrate and report the final runtime and Git state.

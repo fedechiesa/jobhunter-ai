@@ -55,3 +55,16 @@ def test_daily_counts_review_and_persistent_controls(db_client, db_session):
 )
 def test_additional_target_role_families(title, role):
     assert role_matches(title.casefold(), [role])
+
+
+def test_spanish_benefits_are_not_reported_as_mandatory_requirements():
+    from app.services.opportunities import assess
+
+    result = assess(
+        "Data Analyst",
+        "Requisitos:\nSQL obligatorio\n¿Qué ofrecemos?\nVacaciones y formación",
+        "Argentina",
+        "remote",
+    )
+    evidence = [item["evidence"] for item in result["hard_requirements"]]
+    assert evidence == ["SQL obligatorio"]

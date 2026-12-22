@@ -170,7 +170,9 @@ export function JobCard({
                   ·{' '}
                   {item.importance === 'desirable'
                     ? 'deseable detectado'
-                    : 'mencionado en el aviso'}{' '}
+                    : item.importance === 'required'
+                      ? 'obligatorio detectado'
+                      : 'mencionado en el aviso'}{' '}
                   · {item.reason}
                 </li>
               ))}

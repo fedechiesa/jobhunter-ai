@@ -63,7 +63,7 @@ async function request<T>(path: string, options?: RequestInit, timeoutMs = 10_00
       const messages: Record<number, string> = {
         404: 'No se encontró el registro solicitado.',
         409:
-          path === '/sync'
+          path === '/sync' || path === '/operations/sync'
             ? 'Ya hay una sincronización en curso. Esperá a que termine.'
             : path.startsWith('/applications/')
               ? 'La candidatura fue editada desde otra pestaña. Copiá tus cambios y volvé a abrirla para revisar la versión guardada.'

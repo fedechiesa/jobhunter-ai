@@ -57,4 +57,5 @@
 
 ## Final checks and GitHub
 
-Pending final full-suite execution, branch publication, Actions result and safe integration.
+Local release checks passed. Remote Actions and safe integration are the remaining release
+gates; their exact run/PR references will be recorded after publication.

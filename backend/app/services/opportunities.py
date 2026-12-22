@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-VERSION = "argentina-v1.3"
+VERSION = "argentina-v1.4"
 
 
 def folded(value: str) -> str:
@@ -276,17 +276,19 @@ def assess(
     hard_requirements = []
     mandatory_section = False
     for line in description.splitlines():
-        line_text = folded(line).strip()
+        line_text = folded(line).strip().lstrip("¿¡")
         if re.search(
             r"^(?:required (?:qualifications|skills)|requirements|requisitos|"
-            r"what we(?:'re| are)? looking for|what we look for|basic qualifications)\b",
+            r"what we(?:'re| are)? looking for|what we look for|basic qualifications|"
+            r"que buscamos|lo que buscamos)\b",
             line_text,
         ):
             mandatory_section = True
             continue
         if re.search(
             r"^(?:nice.to.have|preferred|responsibilities|perks|what you|who would|"
-            r"about you|about (?:us|the)|what makes|what we offer|interview|tech stack)\b",
+            r"about you|about (?:us|the)|what makes|what we offer|interview|tech stack|"
+            r"que ofrecemos|ofrecemos|beneficios|responsabilidades|que haras|que vas a hacer)\b",
             line_text,
         ):
             mandatory_section = False

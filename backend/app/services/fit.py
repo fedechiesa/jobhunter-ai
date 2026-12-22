@@ -30,7 +30,11 @@ def assess_fit(job, profile, assessment):
     optional = set()
     required = set()
     for line in job.description.splitlines():
-        text = folded(line)
+        text = folded(line).strip().lstrip("¿¡")
+        if re.search(
+            r"^(?:que ofrecemos|ofrecemos|beneficios|perks|benefits|what we offer)\b", text
+        ):
+            optional_section = required_section = False
         if re.search(r"nice to have|preferred qualifications|deseable|bonus points", text):
             optional_section = True
             required_section = False

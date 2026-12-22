@@ -180,7 +180,7 @@ def test_structured_matching_retains_weights_but_does_not_reward_unknown_remote(
     )
     result = calculate_match(profile, remote)
     assert result.score == 90 and result.location_score == 0
-    assert result.algorithm_version == "deterministic-v1.2-ar"
+    assert result.algorithm_version == "deterministic-v1.3-ar"
     argentina = calculate_match(profile, remote.model_copy(update={"location": "Argentina"}))
     assert argentina.score == 100
 

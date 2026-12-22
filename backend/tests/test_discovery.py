@@ -297,7 +297,7 @@ def test_argentina_classification_filters_and_profile_reassessment(discovery_env
     assert client.put("/profile", json=profile).status_code == 200
     synchronize(engine, settings, factory)
     job = client.get(f"/jobs/{original_id}").json()
-    assert job["match_score"]["algorithm_version"] == "deterministic-v1.2-ar"
+    assert job["match_score"]["algorithm_version"] == "deterministic-v1.3-ar"
     assert job["assessment"]["geography"]["status"] == "confirmed"
     with Session(engine) as reader:
         assert reader.get(JobPosting, original_id).assessment == job["assessment"]
@@ -416,3 +416,18 @@ def test_resume_skips_committed_source_checkpoints(discovery_env):
     result = synchronize(engine, settings, checkpoint_factory)
     assert called == ["greenhouse", "lever", "lever"]
     assert result.status == "success" and len(result.source_results) == 2
+
+
+def test_async_manual_sync_shares_the_worker_lock(discovery_env, monkeypatch):
+    engine, settings, records, factory, client = discovery_env
+    monkeypatch.setattr("app.api.operations.synchronize", lambda e, c: synchronize(e, c, factory))
+    assert client.post("/operations/sync").status_code == 202
+    assert client.get("/operations/history").json()[0]["status"] == "success"
+    with engine.connect() as connection:
+        connection.execute(text(f"SELECT pg_advisory_lock({LOCK_KEY})"))
+        connection.commit()
+        try:
+            assert client.post("/operations/sync").status_code == 409
+        finally:
+            connection.execute(text(f"SELECT pg_advisory_unlock({LOCK_KEY})"))
+            connection.commit()

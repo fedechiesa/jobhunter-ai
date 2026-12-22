@@ -31,6 +31,19 @@ def hidden_options():
     return {"creationflags": subprocess.CREATE_NO_WINDOW, "startupinfo": startup}
 
 
+def detached_options():
+    options = hidden_options()
+    if os.name == "nt":
+        # A daily app must not inherit the calling terminal's disposable process job.
+        # The OS permits breakaway only when that parent job explicitly allows it.
+        options["creationflags"] = (
+            subprocess.DETACHED_PROCESS
+            | subprocess.CREATE_NEW_PROCESS_GROUP
+            | subprocess.CREATE_BREAKAWAY_FROM_JOB
+        )
+    return options
+
+
 def read_state():
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
@@ -351,9 +364,10 @@ def start(open_browser=False):
             subprocess.Popen(
                 [sys.executable, str(Path(__file__).resolve()), "serve"],
                 cwd=ROOT,
+                stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,
-                **hidden_options(),
+                **detached_options(),
             )
         deadline = time.monotonic() + 240
         while time.monotonic() < deadline:
