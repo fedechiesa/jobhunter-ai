@@ -134,3 +134,14 @@ credentials, and generated application content outside Git.
   merge SHA are available on PR #2; merge only after this follow-up's own CI succeeds.
 - Next user action: review the remaining CV/profile facts and the candidate's requirements,
   edit and approve a suitable draft, then apply manually in the employer's portal.
+
+### Follow-up after an actual desktop host update
+
+- PR #2 merged as `a6f7d22`; main's post-merge CI succeeded. Working tree was clean.
+- The host update interrupted Docker Desktop. JobHunter's supervisor/API/worker remained
+  alive with the same IDs; PostgreSQL was unavailable, so final delivery was held.
+- Isolated branch `codex/operational-runtime-recovery`: repeated start now checks database
+  health and restores Docker/PostgreSQL without replacing the existing app/heartbeat.
+  Docker starts detached from the app group; status reports API and database separately.
+- Added a regression for dependency recovery with unchanged IDs/state and zero duplicate
+  app processes. Validate against the actual interrupted state, then CI and safe integration.

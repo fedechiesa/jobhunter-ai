@@ -29,6 +29,11 @@ It never terminates another application's port owner. A missing build or occupie
 produces a local error. Python and Docker remain runtime requirements; Node is only needed
 when rebuilding after an update.
 
+If Docker Desktop closes while JobHunter remains active, open `Iniciar JobHunter.cmd` again.
+It checks database health, restores the existing PostgreSQL service and retains the running
+API/worker and their IDs. `status` reports API and database health separately. Docker Desktop
+is launched separately from the application process group.
+
 Production browser requests always use the UI's own origin. `VITE_API_BASE_URL` applies
 only to Vite development, so an old development `.env` cannot redirect production to a
 different local project. The launcher restricts CORS and listening to loopback.

@@ -73,3 +73,12 @@
   separation from host process management. A full login/reboot was not forced.
 - This documentation follow-up does not change runtime behavior. Integration remains
   conditional on its own latest CI checks and the absence of conflicting remote changes.
+
+## Host-update recovery follow-up
+
+An actual desktop host update left the same JobHunter supervisor, API and worker alive,
+while Docker Desktop exited. The API correctly reported PostgreSQL unavailable. The
+launcher now checks database health on repeated start, restores only the existing database
+dependency and preserves the application instance/heartbeat. Docker starts detached from
+the application group. A regression test covers recovery without duplicate processes or
+manifest replacement. This follow-up is validated separately from the original release.
