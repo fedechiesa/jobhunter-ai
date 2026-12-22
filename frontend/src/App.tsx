@@ -5,7 +5,8 @@ import { JobCard } from './components/JobCard';
 import { DiscoveryPanel } from './components/DiscoveryPanel';
 import { JobFilters } from './components/JobFilters';
 import { ApplicationTracker } from './components/ApplicationTracker';
-import { CVManager } from './components/CVManager';
+import { CVLibrary } from './components/CVLibrary';
+import { DailyReview } from './components/DailyReview';
 import type {
   ApplicationSummary,
   Job,
@@ -29,7 +30,22 @@ export default function App() {
   const [page, setPage] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [sources, setSources] = useState<Source[]>([]);
-  const [filters, setFilters] = useState<Filters>({ sort: 'recommended', availability: 'active' });
+  const [filters, setFilters] = useState<Filters>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('jobhunter.filters') ?? 'null');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+    } catch {
+      /* Private browsing can disable storage. */
+    }
+    return { sort: 'recommended', availability: 'active' };
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('jobhunter.filters', JSON.stringify(filters));
+    } catch {
+      /* Optional persistence. */
+    }
+  }, [filters]);
   const [applications, setApplications] = useState<ApplicationSummary[] | null>(null);
   const [applicationsError, setApplicationsError] = useState('');
   const [applicationsAttempt, setApplicationsAttempt] = useState(0);
@@ -194,20 +210,35 @@ export default function App() {
             </p>
           </div>
         </section>
-        <div className="stats" aria-label="Resumen de la página">
-          <div>
-            <span>Ofertas en esta página</span>
-            <strong>{ready ? jobs.length.toString().padStart(2, '0') : '—'}</strong>
+        <DailyReview
+          version={refresh + applicationsAttempt}
+          onBest={(since) => {
+            setPage(0);
+            setFilters({
+              sort: 'recommended',
+              availability: 'active',
+              ...(since ? { discovered_after: since } : {}),
+            });
+            document.getElementById('opportunities-title')?.scrollIntoView?.({ block: 'start' });
+          }}
+        />
+        <details>
+          <summary>Estadísticas de esta página</summary>
+          <div className="stats" aria-label="Resumen de la página">
+            <div>
+              <span>Ofertas en esta página</span>
+              <strong>{ready ? jobs.length.toString().padStart(2, '0') : '—'}</strong>
+            </div>
+            <div>
+              <span>Ofertas evaluadas</span>
+              <strong>{ready ? scored.length.toString().padStart(2, '0') : '—'}</strong>
+            </div>
+            <div>
+              <span>Compatibilidad promedio</span>
+              <strong>{ready && average !== null ? `${average}/100` : '—'}</strong>
+            </div>
           </div>
-          <div>
-            <span>Ofertas evaluadas</span>
-            <strong>{ready ? scored.length.toString().padStart(2, '0') : '—'}</strong>
-          </div>
-          <div>
-            <span>Compatibilidad promedio</span>
-            <strong>{ready && average !== null ? `${average}%` : '—'}</strong>
-          </div>
-        </div>
+        </details>
         <DiscoveryPanel
           onSources={setSources}
           onRefresh={() => {
@@ -275,7 +306,7 @@ export default function App() {
           )}
           {editor === 'profile' && (
             <>
-              <CVManager
+              <CVLibrary
                 profile={profile}
                 onChanged={() => setPreparationVersion((value) => value + 1)}
               />
@@ -284,6 +315,8 @@ export default function App() {
           )}
           {editor === 'job' && <JobForm busy={busy || loading} onSave={saveJob} />}
           <JobFilters
+            key={JSON.stringify(filters)}
+            initial={filters}
             sources={sources}
             disabled={busy || loading}
             onApply={(next) => {

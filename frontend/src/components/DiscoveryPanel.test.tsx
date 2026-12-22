@@ -10,7 +10,7 @@ vi.mock('../api', () => ({
   api: {
     sources: vi.fn(),
     syncStatus: vi.fn(),
-    sync: vi.fn(),
+    startSync: vi.fn(),
     updateSource: vi.fn(),
     searchPreferences: vi.fn(),
     saveSearchPreferences: vi.fn(),
@@ -60,26 +60,26 @@ beforeEach(() => {
 });
 
 it('synchronizes and refreshes the dashboard', async () => {
-  vi.mocked(api.sync).mockResolvedValue(run);
+  vi.mocked(api.startSync).mockResolvedValue({ accepted: true });
   const refresh = vi.fn();
   render(<DiscoveryPanel onRefresh={refresh} />);
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Sincronizar ahora' })).toBeEnabled(),
   );
   await userEvent.click(screen.getByRole('button', { name: 'Sincronizar ahora' }));
-  expect(await screen.findByText(/3 ofertas leídas/)).toBeInTheDocument();
-  expect(refresh).toHaveBeenCalledOnce();
+  expect(await screen.findByText(/Búsqueda iniciada/)).toBeInTheDocument();
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 it('prevents a second click while synchronizing', async () => {
-  vi.mocked(api.sync).mockReturnValue(new Promise(() => {}));
+  vi.mocked(api.startSync).mockReturnValue(new Promise(() => {}));
   render(<DiscoveryPanel onRefresh={vi.fn()} />);
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Sincronizar ahora' })).toBeEnabled(),
   );
   await userEvent.click(screen.getByRole('button', { name: 'Sincronizar ahora' }));
   expect(screen.getByRole('button', { name: 'Sincronizando…' })).toBeDisabled();
-  expect(api.sync).toHaveBeenCalledOnce();
+  expect(api.startSync).toHaveBeenCalledOnce();
 });
 
 it('disables sync when another worker owns the lock', async () => {
@@ -92,7 +92,7 @@ it('disables sync when another worker owns the lock', async () => {
 });
 
 it('shows sync failures and allows pausing a source', async () => {
-  vi.mocked(api.sync).mockRejectedValue(new Error('Ya hay una sincronización en curso.'));
+  vi.mocked(api.startSync).mockRejectedValue(new Error('Ya hay una sincronización en curso.'));
   vi.mocked(api.updateSource).mockResolvedValue({ ...source, enabled: false });
   render(<DiscoveryPanel onRefresh={vi.fn()} />);
   await waitFor(() =>

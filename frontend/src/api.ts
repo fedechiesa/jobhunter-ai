@@ -16,9 +16,17 @@ import type {
   Source,
   SyncRun,
   SyncStatus,
+  DailyDashboard,
+  OperationPreferences,
 } from './types';
 
-const BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+// Production is served by FastAPI on the same origin. A development .env must
+// never redirect a production build to another project's local API.
+const BASE = (
+  import.meta.env.DEV
+    ? (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000')
+    : window.location.origin
+).replace(/\/$/, '');
 export const PAGE_SIZE = 20;
 
 export class ApiError extends Error {
@@ -105,10 +113,12 @@ export const api = {
   profileDraft: () => request<ProfileInput>('/profile/draft'),
   match: (id: number) => request<MatchScore>(`/jobs/${id}/match`, { method: 'POST' }),
   applications: () => request<ApplicationSummary[]>('/applications'),
-  cv: () => request<MasterCV | null>('/cv'),
-  importCV: (file: File, revision: string | null) =>
+  cv: (documentId?: number) =>
+    request<MasterCV | null>(documentId ? `/cv?document_id=${documentId}` : '/cv'),
+  cvDocuments: () => request<MasterCV[]>('/cv/documents'),
+  importCV: (file: File, revision: string | null, query = '') =>
     request<MasterCV>(
-      '/cv',
+      `/cv${query}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/pdf', 'If-Match': revision ?? 'none' },
@@ -117,7 +127,7 @@ export const api = {
       25000,
     ),
   reviewCV: (cv: MasterCV, facts: CVFact[]) =>
-    request<MasterCV>('/cv/review', {
+    request<MasterCV>(cv.id ? `/cv/review?document_id=${cv.id}` : '/cv/review', {
       method: 'PUT',
       body: JSON.stringify({
         revision: cv.revision,
@@ -125,8 +135,21 @@ export const api = {
         facts: facts.map(({ evidence: _evidence, origin: _origin, ...fact }) => fact),
       }),
     }),
-  deleteCV: (revision: string) =>
-    request<{ deleted: boolean }>('/cv', { method: 'DELETE', headers: { 'If-Match': revision } }),
+  deleteCV: (revision: string, documentId?: number) =>
+    request<{ deleted: boolean }>(documentId ? `/cv?document_id=${documentId}` : '/cv', {
+      method: 'DELETE',
+      headers: { 'If-Match': revision },
+    }),
+  dashboard: () => request<DailyDashboard>('/operations/dashboard'),
+  operationSettings: () => request<OperationPreferences>('/operations/settings'),
+  saveOperationSettings: (data: Pick<OperationPreferences, 'auto_sync' | 'interval_seconds'>) =>
+    request<OperationPreferences>('/operations/settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  syncHistory: () => request<SyncRun[]>('/operations/history'),
+  markReviewed: () => request<OperationPreferences>('/operations/review', { method: 'POST' }),
+  startSync: () => request<{ accepted: boolean }>('/operations/sync', { method: 'POST' }),
   preparation: (id: number) => request<Preparation>(`/applications/${id}/preparation`),
   drafts: (id: number) => request<ApplicationDraft[]>(`/applications/${id}/drafts`),
   createDraft: (id: number, data: { title: string; body: string; basis_hash: string }) =>

@@ -22,9 +22,11 @@ const levels = {
 export function CVManager({
   profile,
   onChanged,
+  documentId,
 }: {
   profile: Profile | null;
   onChanged: () => void;
+  documentId?: number;
 }) {
   const [cv, setCV] = useState<MasterCV | null>(null);
   const [facts, setFacts] = useState<CVFact[]>([]);
@@ -57,7 +59,7 @@ export function CVManager({
     let active = true;
     setLoading(true);
     api
-      .cv()
+      .cv(documentId)
       .then((result) => {
         if (active) {
           setCV(result);
@@ -73,7 +75,7 @@ export function CVManager({
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, documentId]);
 
   async function act(action: () => Promise<void>) {
     setBusy(true);
@@ -151,7 +153,11 @@ export function CVManager({
               if (!file) return;
               if (file.size > 5 * 1024 * 1024 || (file.type && file.type !== 'application/pdf'))
                 throw new Error('Seleccioná un PDF de hasta 5 MiB.');
-              useSaved(await api.importCV(file, cv?.revision ?? null));
+              useSaved(
+                await (documentId
+                  ? api.importCV(file, cv?.revision ?? null, `?document_id=${documentId}`)
+                  : api.importCV(file, cv?.revision ?? null)),
+              );
               setFile(null);
               setNotice('PDF importado. Revisá y confirmá los datos extraídos.');
             })
@@ -413,7 +419,8 @@ export function CVManager({
                   disabled={busy}
                   onClick={() =>
                     void act(async () => {
-                      await api.deleteCV(cv.revision);
+                      if (documentId) await api.deleteCV(cv.revision, documentId);
+                      else await api.deleteCV(cv.revision);
                       setCV(null);
                       setFacts([]);
                       setDeleting(false);

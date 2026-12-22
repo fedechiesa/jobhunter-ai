@@ -93,6 +93,15 @@ export interface Job extends JobInput {
   country?: string;
   compatibility?: string;
   assessment?: {
+    fit?: {
+      band: 'high' | 'good' | 'stretch' | 'low' | 'ineligible';
+      label: string;
+      requirements: Array<{ skill: string; met: boolean; importance: string; reason: string }>;
+      reasons: string[];
+      projects: string[];
+      education: string;
+      disclaimer: string;
+    };
     hard_requirements?: Evidence[];
     reasons: string[];
     geography: Evidence;
@@ -111,9 +120,10 @@ export interface Evidence {
 }
 
 export type ApplicationStatus =
-  'saved' | 'review' | 'ready' | 'applied' | 'interview' | 'rejected' | 'closed';
+  'new' | 'saved' | 'review' | 'ready' | 'applied' | 'interview' | 'rejected' | 'closed' | 'offer';
 
 export interface ApplicationFields {
+  cv_id?: number | null;
   status: ApplicationStatus;
   applied_on: string | null;
   next_action: string;
@@ -156,6 +166,9 @@ export interface CVFact {
 }
 
 export interface MasterCV {
+  id?: number;
+  label?: string;
+  language?: string;
   revision: string;
   imported_at: string;
   updated_at: string;
@@ -195,6 +208,7 @@ export interface ApplicationDraft {
 }
 
 export interface JobFilters {
+  fit_band?: string;
   q?: string;
   location?: string;
   provider?: string;
@@ -255,4 +269,20 @@ export interface SyncRun {
 export interface SyncStatus {
   running: boolean;
   latest: SyncRun | null;
+}
+
+export interface OperationPreferences {
+  worker_active?: boolean;
+  auto_sync: boolean;
+  interval_seconds: number;
+  last_reviewed_at: string | null;
+}
+export interface DailyDashboard {
+  active_jobs: number;
+  new_since_review: number;
+  compatible_jobs: number;
+  pending_applications: number;
+  last_reviewed_at: string | null;
+  sources: Array<{ enabled: boolean; count: number }>;
+  best_new: Job[];
 }

@@ -6,24 +6,27 @@ export function JobFilters({
   onApply,
   disabled,
   sources = [],
+  initial = {},
 }: {
   onApply: (filters: Filters) => void;
   disabled: boolean;
   sources?: Source[];
+  initial?: Filters;
 }) {
-  const [q, setQ] = useState('');
-  const [location, setLocation] = useState('');
-  const [provider, setProvider] = useState('');
-  const [mode, setMode] = useState('');
-  const [since, setSince] = useState('');
-  const [score, setScore] = useState('');
-  const [sort, setSort] = useState('recommended');
-  const [availability, setAvailability] = useState('active');
-  const [country, setCountry] = useState('');
-  const [seniority, setSeniority] = useState('');
-  const [compatibility, setCompatibility] = useState('');
-  const [published, setPublished] = useState('');
-  const [source, setSource] = useState('');
+  const [q, setQ] = useState(initial.q ?? '');
+  const [location, setLocation] = useState(initial.location ?? '');
+  const [provider, setProvider] = useState(initial.provider ?? '');
+  const [mode, setMode] = useState(initial.workplace_type ?? '');
+  const [since, setSince] = useState(initial.discovered_after?.slice(0, 10) ?? '');
+  const [score, setScore] = useState(initial.min_score ?? '');
+  const [sort, setSort] = useState(initial.sort ?? 'recommended');
+  const [availability, setAvailability] = useState(initial.availability ?? 'active');
+  const [country, setCountry] = useState(initial.country ?? '');
+  const [seniority, setSeniority] = useState(initial.seniority ?? '');
+  const [compatibility, setCompatibility] = useState(initial.compatibility ?? '');
+  const [published, setPublished] = useState(initial.published_after?.slice(0, 10) ?? '');
+  const [source, setSource] = useState(initial.source_id ?? '');
+  const [fit, setFit] = useState(initial.fit_band ?? '');
   function submit(event: FormEvent) {
     event.preventDefault();
     onApply({
@@ -40,12 +43,24 @@ export function JobFilters({
       compatibility,
       published_after: published ? `${published}T00:00:00Z` : '',
       source_id: source,
+      fit_band: fit,
     });
   }
   return (
     <form className="filter-form" aria-label="Filtros de ofertas" onSubmit={submit}>
       <fieldset disabled={disabled}>
         <div className="filter-grid">
+          <label>
+            Evaluación de perfil
+            <select value={fit} onChange={(event) => setFit(event.target.value)}>
+              <option value="">Todas</option>
+              <option value="high">Alta compatibilidad</option>
+              <option value="good">Buena oportunidad</option>
+              <option value="stretch">Oportunidad desafiante</option>
+              <option value="low">Baja compatibilidad</option>
+              <option value="ineligible">No elegible</option>
+            </select>
+          </label>
           <label>
             País de la oferta
             <select value={country} onChange={(e) => setCountry(e.target.value)}>

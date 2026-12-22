@@ -79,18 +79,11 @@ export function DiscoveryPanel({
     setError('');
     setMessage('');
     try {
-      const result = await api.sync();
-      latestRef.current = result.id;
-      setStatus({ running: false, latest: result });
-      setSources(await api.sources());
-      const total = result.source_results.reduce((sum, source) => sum + (source.fetched ?? 0), 0);
-      const deferred = result.source_results.filter(
-        (source) => source.status === 'deferred',
-      ).length;
+      await api.startSync();
+      setStatus((current) => ({ running: true, latest: current?.latest ?? null }));
       setMessage(
-        `${statusLabel[result.status] ?? result.status}. ${total} ofertas leídas en esta ejecución.${deferred ? ` ${deferred} fuentes diferidas por espera de control.` : ''}`,
+        'Búsqueda iniciada. Podés seguir trabajando; el estado se actualiza automáticamente.',
       );
-      refreshRef.current();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'No se pudo sincronizar.');
     } finally {

@@ -32,6 +32,11 @@ export function JobCard({
     <article className="job-card">
       <div className="job-main">
         <div className="discovery-meta">
+          {job.assessment?.fit && (
+            <strong className={`fit-band fit-${job.assessment.fit.band}`}>
+              {job.assessment.fit.label}
+            </strong>
+          )}
           {job.compatibility && (
             <strong>
               {
@@ -152,6 +157,35 @@ export function JobCard({
             <span key={skill}>{skill}</span>
           ))}
         </div>
+        {job.assessment?.fit && (
+          <details className="fit-evidence">
+            <summary>Fortalezas y brechas de compatibilidad</summary>
+            <p>{job.assessment.fit.disclaimer}</p>
+            <ul>
+              {job.assessment.fit.requirements.map((item) => (
+                <li key={item.skill}>
+                  <strong>
+                    {item.met ? '✓' : 'Por acreditar'} {item.skill}
+                  </strong>{' '}
+                  ·{' '}
+                  {item.importance === 'desirable'
+                    ? 'deseable detectado'
+                    : 'mencionado en el aviso'}{' '}
+                  · {item.reason}
+                </li>
+              ))}
+            </ul>
+            <ul>
+              {job.assessment.fit.reasons.map((reason, i) => (
+                <li key={i}>{reason}</li>
+              ))}
+            </ul>
+            {job.assessment.fit.projects.length > 0 && (
+              <p>Proyectos relacionados confirmados: {job.assessment.fit.projects.join(', ')}.</p>
+            )}
+            <p>{job.assessment.fit.education}</p>
+          </details>
+        )}
         {job.requirements_inferred && (
           <p className="inferred-note">
             Tecnologías detectadas en el texto; pueden incluir menciones opcionales. Revisá los

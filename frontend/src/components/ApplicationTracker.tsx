@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from '../api';
 import { CandidateAssistant } from './CandidateAssistant';
+import { CVSelector } from './CVSelector';
 import type {
   ApplicationDetail,
   ApplicationFields,
@@ -10,16 +11,19 @@ import type {
 } from '../types';
 
 const statusLabels: Record<ApplicationStatus, string> = {
-  saved: 'Guardada',
-  review: 'Por revisar',
+  new: 'Nueva',
+  saved: 'Interesante',
+  review: 'Preparando postulación',
   ready: 'Lista para postular',
   applied: 'Postulada',
   interview: 'Entrevista',
   rejected: 'Rechazada',
-  closed: 'Cerrada',
+  closed: 'Descartada',
+  offer: 'Oferta recibida',
 };
 const statuses = Object.keys(statusLabels) as ApplicationStatus[];
 const fieldLabels: Record<keyof ApplicationFields, string> = {
+  cv_id: 'CV seleccionado',
   status: 'Estado',
   applied_on: 'Fecha de postulación',
   next_action: 'Próxima acción',
@@ -304,9 +308,17 @@ function PreparationForm({
         <p className="job-description">{job.description}</p>
       </details>
       <CandidateAssistant
+        key={application.cv_id ?? 'default'}
         applicationId={application.id}
         version={version}
         onReviewCV={onReviewCV}
+      />
+      <CVSelector
+        application={application}
+        onSaved={(item) => {
+          setApplication(item);
+          onSaved(item);
+        }}
       />
       <form onSubmit={(event) => void save(event)} aria-label="Editar candidatura">
         <fieldset disabled={busy}>
