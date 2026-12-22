@@ -125,8 +125,9 @@ credentials, and generated application content outside Git.
 - Runtime: 1,618 active distinct postings; 1,988 retained jobs/scores; nine challenging
   geography-compatible offers, zero high/good fully confirmed. Latest sync succeeded for
   all 18 sources. Two CVs and two unapproved drafts remain private; zero submissions.
-- Supervisor verified outside the caller process job; only own API/worker are contained.
-  Autostart enabled in HKCU, current API and worker healthy. No other project modified.
+- Detached launch configured; initiating CLI exits while API/worker stay healthy. Host job
+  membership cannot establish full separation from host process management. HKCU autostart
+  is enabled; a full login/reboot was not forced. No other project modified.
 - Implementation commits: `0ff0a75` plan; `a3583a9` backend/CV preservation; `c66e642` UI;
   `f451bf1` real-feed/fit corrections; `9717fef` Windows runtime; `3cecc2a` final fixes.
 - Documentation follow-up records these observed results. Latest integration status and

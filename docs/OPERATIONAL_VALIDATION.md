@@ -68,7 +68,8 @@
   high/good matches. Two private CV documents, one candidate in preparation and two
   unapproved draft versions. Latest completed sync: all 18 sources successful.
 - Current-user autostart, API health and fresh supervisor/worker heartbeat verified.
-  Windows process membership confirms the supervisor is outside the caller's disposable
-  job while its API/worker stay contained. This verifies independence from the terminal.
+  Detached launch is configured and the initiating CLI returns while the app stays healthy.
+  The host still reports Windows job membership, so it is not used as proof of complete
+  separation from host process management. A full login/reboot was not forced.
 - This documentation follow-up does not change runtime behavior. Integration remains
   conditional on its own latest CI checks and the absence of conflicting remote changes.
