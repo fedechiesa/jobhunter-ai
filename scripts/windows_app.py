@@ -77,6 +77,14 @@ def healthy():
         return False
 
 
+def database_healthy():
+    try:
+        with urlopen(URL + "/health/db", timeout=4) as response:
+            return json.load(response).get("database") == "ok"
+    except (OSError, URLError, ValueError):
+        return False
+
+
 @contextlib.contextmanager
 def instance_lock():
     RUNTIME.mkdir(parents=True, exist_ok=True)
@@ -116,7 +124,7 @@ def docker_path():
     return found
 
 
-def ensure_docker(log):
+def ensure_docker(log, *, report_progress=True):
     docker = docker_path()
 
     def available():
@@ -138,23 +146,27 @@ def ensure_docker(log):
     if not available() and os.name == "nt":
         desktop = Path(docker).parents[2] / "Docker Desktop.exe"
         if desktop.is_file():
-            subprocess.Popen([str(desktop)], stdout=log, stderr=log, **hidden_options())
+            subprocess.Popen(
+                [str(desktop)], stdout=log, stderr=log, **detached_options()
+            )
     deadline = time.monotonic() + 120
     while not available():
         if STOP.exists() or time.monotonic() > deadline:
             raise RuntimeError("Iniciá Docker Desktop y volvé a abrir JobHunter.")
-        write_state("starting", step="docker")
+        if report_progress:
+            write_state("starting", step="docker")
         time.sleep(2)
     return docker
 
 
-def run_setup(command, log, step):
+def run_setup(command, log, step, *, report_progress=True):
     process = subprocess.Popen(
         command, cwd=ROOT, stdout=log, stderr=log, **hidden_options()
     )
     deadline = time.monotonic() + 180
     while process.poll() is None:
-        write_state("starting", step=step)
+        if report_progress:
+            write_state("starting", step=step)
         if STOP.exists() or time.monotonic() > deadline:
             process.terminate()
             process.wait(timeout=10)
@@ -351,7 +363,7 @@ def serve():
                     job[0].CloseHandle(job[1])
 
 
-def start(open_browser=False):
+def start(open_browser=False, *, recover_lost_instance=True):
     RUNTIME.mkdir(parents=True, exist_ok=True)
     state = read_state()
     if not (
@@ -379,6 +391,29 @@ def start(open_browser=False):
                 raise RuntimeError(state["message"])
         else:
             raise RuntimeError("El inicio no terminó. Consultá Estado JobHunter.cmd.")
+    if not database_healthy():
+        # The API/worker may have survived a Docker Desktop restart. Repair only
+        # their dependency; keep their process lock, IDs and heartbeat unchanged.
+        with (RUNTIME / "launcher.log").open("ab") as log:
+            docker = ensure_docker(log, report_progress=False)
+            run_setup(
+                [docker, "compose", "up", "-d", "--wait", "db"],
+                log,
+                "postgresql",
+                report_progress=False,
+            )
+        if (
+            not healthy()
+            and recover_lost_instance
+            and read_state().get("phase") == "running"
+        ):
+            # A host update can finish removing its old processes during Docker warmup.
+            # Retry once; the OS instance lock still prevents a second live supervisor.
+            return start(open_browser, recover_lost_instance=False)
+        if not database_healthy():
+            raise RuntimeError(
+                "PostgreSQL todavía no responde; revisá el estado y el log local."
+            )
     print(
         f"JobHunter activo: {URL} · API {state.get('api_pid')} · worker {state.get('worker_pid')}"
     )
@@ -465,6 +500,7 @@ def main():
             state = read_state()
             state["autostart_enabled"] = autostart_enabled()
             state["api_healthy"] = healthy()
+            state["database_healthy"] = database_healthy()
             state["heartbeat_fresh"] = time.time() - state.get("heartbeat", 0) < 15
             print(json.dumps(state, indent=2, ensure_ascii=False))
         else:
