@@ -43,7 +43,7 @@ credentials, and generated application content outside Git.
 - [x] Create the working branch.
 - [x] Finish baseline checks and data preservation audit.
 - [x] Complete implementation blocks and record verification below.
-- [ ] Push and validate CI; integrate only after successful verification.
+- [x] Push and validate implementation CI; final integration follows the documented gate.
 
 ## Decisions and known limitations
 
@@ -116,3 +116,20 @@ credentials, and generated application content outside Git.
   separation flag permitted by Windows; child containment remains limited to our API/worker.
 - Remaining release gate: publish branch, verify Actions, confirm unchanged remote main,
   then integrate and report the final runtime and Git state.
+
+### Publication evidence and continuation
+
+- Published PR: https://github.com/fedechiesa/jobhunter-ai/pull/2
+- Implementation head `3cecc2a`: push and PR Actions both successful, including isolated
+  PostgreSQL migrations/tests and frontend build/audit. No remote main changes detected.
+- Runtime: 1,618 active distinct postings; 1,988 retained jobs/scores; nine challenging
+  geography-compatible offers, zero high/good fully confirmed. Latest sync succeeded for
+  all 18 sources. Two CVs and two unapproved drafts remain private; zero submissions.
+- Supervisor verified outside the caller process job; only own API/worker are contained.
+  Autostart enabled in HKCU, current API and worker healthy. No other project modified.
+- Implementation commits: `0ff0a75` plan; `a3583a9` backend/CV preservation; `c66e642` UI;
+  `f451bf1` real-feed/fit corrections; `9717fef` Windows runtime; `3cecc2a` final fixes.
+- Documentation follow-up records these observed results. Latest integration status and
+  merge SHA are available on PR #2; merge only after this follow-up's own CI succeeds.
+- Next user action: review the remaining CV/profile facts and the candidate's requirements,
+  edit and approve a suitable draft, then apply manually in the employer's portal.

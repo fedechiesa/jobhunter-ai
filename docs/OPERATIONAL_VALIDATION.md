@@ -57,5 +57,18 @@
 
 ## Final checks and GitHub
 
-Local release checks passed. Remote Actions and safe integration are the remaining release
-gates; their exact run/PR references will be recorded after publication.
+- Final implementation commit: `3cecc2a`; six implementation/progress commits on
+  `codex/operational-release`, based on unchanged `main` at `512ebae`.
+- [PR #2](https://github.com/fedechiesa/jobhunter-ai/pull/2) contains the release and its live
+  integration status. Both [push checks](https://github.com/fedechiesa/jobhunter-ai/actions/runs/51102182428)
+  and [PR checks](https://github.com/fedechiesa/jobhunter-ai/actions/runs/51102273010) passed
+  for the implementation commit, including all backend/frontend checks on Linux.
+- Final production snapshot: 1,988 retained job records and scores; 1,618 active distinct
+  postings; nine geography-compatible challenging opportunities; zero fully confirmed
+  high/good matches. Two private CV documents, one candidate in preparation and two
+  unapproved draft versions. Latest completed sync: all 18 sources successful.
+- Current-user autostart, API health and fresh supervisor/worker heartbeat verified.
+  Windows process membership confirms the supervisor is outside the caller's disposable
+  job while its API/worker stay contained. This verifies independence from the terminal.
+- This documentation follow-up does not change runtime behavior. Integration remains
+  conditional on its own latest CI checks and the absence of conflicting remote changes.
