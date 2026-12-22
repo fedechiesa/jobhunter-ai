@@ -107,6 +107,10 @@ def save_snapshot(
         job.search_priority, job.seniority = priority(
             job.title, job.description, job.location, years, known, preferences
         )
+        job.assessment = {
+            **(job.assessment or {}),
+            "description_available": incoming.description_available,
+        }
         classify_job(job, profile)
         job.assessment["workplace"]["status"] = (
             "unknown"

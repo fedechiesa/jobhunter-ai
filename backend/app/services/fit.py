@@ -26,13 +26,23 @@ def assess_fit(job, profile, assessment):
         available.update({"c#", ".net"})
     requirements = []
     optional_section = False
+    required_section = False
     optional = set()
+    required = set()
     for line in job.description.splitlines():
         text = folded(line)
         if re.search(r"nice to have|preferred qualifications|deseable|bonus points", text):
             optional_section = True
+            required_section = False
         elif re.search(r"^\s*(?:requirements|requisitos|responsibilities|what you)", text):
             optional_section = False
+            required_section = bool(re.search(r"requirements|requisitos", text))
+        if required_section or re.search(
+            r"\b(?:required|must have|obligatorio|excluyente)\b", text
+        ):
+            for skill in job.required_skills or []:
+                if re.search(r"(?<!\w)" + re.escape(skill.casefold()) + r"(?!\w)", text):
+                    required.add(skill)
         if optional_section:
             for skill in job.required_skills or []:
                 if re.search(r"(?<!\w)" + re.escape(skill.casefold()) + r"(?!\w)", text):
@@ -42,7 +52,11 @@ def assess_fit(job, profile, assessment):
             {
                 "skill": skill,
                 "met": skill.casefold() in available,
-                "importance": "desirable" if skill in optional else "mentioned",
+                "importance": "required"
+                if skill in required
+                else "desirable"
+                if skill in optional
+                else "mentioned",
                 "reason": "Competencia confirmada"
                 if skill.casefold() in available
                 else "Sin evidencia confirmada; revisar nivel y obligatoriedad en el aviso",
@@ -57,9 +71,18 @@ def assess_fit(job, profile, assessment):
     eligible = geo in {"argentina", "international_argentina"}
     if geo == "incompatible":
         band = "ineligible"
-    elif assessment["seniority"]["value"] == "senior" or gap > 2:
+    elif (
+        assessment["category"] == "deprioritized"
+        or assessment["seniority"]["value"] == "senior"
+        or gap > 2
+    ):
         band = "low"
-    elif not eligible or gap or experience.get("value") is None:
+    elif (
+        not eligible
+        or gap
+        or experience.get("value") is None
+        or not assessment.get("description_available", True)
+    ):
         band = "stretch"
     elif ratio >= 0.7 and assessment["category"] != "review_needed":
         band = "high"
@@ -79,7 +102,13 @@ def assess_fit(job, profile, assessment):
             if experience.get("value") is not None
             else "Experiencia requerida sin precisar.",
         ],
-        "education": "Revisar título y área en la descripción; no se equiparan credenciales.",
+        "education": "Formación confirmada: "
+        + ", ".join(
+            entry["title"]
+            for entry in (details or {}).get("education", [])
+            if entry.get("confirmation") == "user_confirmed"
+        )
+        + ". Revisar título y área solicitados; no se equiparan credenciales.",
         "projects": [
             p["name"]
             for p in (details or {}).get("projects", [])

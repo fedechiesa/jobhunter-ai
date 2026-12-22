@@ -1,5 +1,7 @@
 """Daily review and persistent controls for the independent local worker."""
 
+import json
+import time
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
@@ -8,6 +10,7 @@ from sqlalchemy import func, select
 
 from app.api.discovery import Configuration, SyncEngine
 from app.api.jobs import Database
+from app.core.config import ROOT
 from app.discovery.schemas import SyncRead
 from app.discovery.sync import SyncBusy, is_running, log_event, synchronize
 from app.models import JobApplication, JobPosting, JobSource, OperationSettings, SyncRun
@@ -37,7 +40,12 @@ def preferences(session, default_interval=3600):
 
 @router.get("/settings")
 def get_preferences(session: Database, settings: Configuration):
-    return preferences(session, settings.sync_interval_seconds)
+    try:
+        state = json.loads((ROOT / ".local/runtime/state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    worker_active = state.get("phase") == "running" and time.time() - state.get("heartbeat", 0) < 15
+    return {**preferences(session, settings.sync_interval_seconds), "worker_active": worker_active}
 
 
 @router.put("/settings")
@@ -81,7 +89,11 @@ def dashboard(session: Database):
         select(JobPosting)
         .where(
             *unreviewed,
-            JobPosting.compatibility.in_(["argentina_priority", "international_alternative"]),
+            JobPosting.assessment["fit"]["band"].as_string().in_(["high", "good", "stretch"]),
+            JobPosting.assessment["geography"]["value"]
+            .as_string()
+            .in_(["argentina", "international_argentina"]),
+            JobPosting.compatibility != "deprioritized",
         )
         .order_by(JobPosting.search_priority.desc(), JobPosting.id.desc())
         .limit(5)
@@ -91,7 +103,7 @@ def dashboard(session: Database):
         "new_since_review": count(*unreviewed),
         "compatible_jobs": count(
             *active,
-            JobPosting.compatibility.in_(["argentina_priority", "international_alternative"]),
+            JobPosting.assessment["fit"]["band"].as_string().in_(["high", "good"]),
         ),
         "pending_applications": session.scalar(
             select(func.count(JobApplication.id)).where(

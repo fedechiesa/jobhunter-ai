@@ -17,7 +17,8 @@ class NormalizedJob(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     external_id: str = Field(min_length=1, max_length=300)
     title: str = Field(min_length=1, max_length=200)
-    description: str = Field(min_length=1, max_length=200000)
+    description: str = Field(min_length=1, max_length=1_000_000)
+    description_available: bool = True
     location: str = Field(max_length=200)
     location_details: str = Field(default="", max_length=20000)
     workplace_confirmed: bool = False

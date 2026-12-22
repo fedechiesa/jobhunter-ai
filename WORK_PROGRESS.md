@@ -71,6 +71,20 @@ credentials, and generated application content outside Git.
   documents and nine application states. Production migration not applied yet.
 - Windows supervisor and launchers implemented; runtime verification, startup registration,
   full audits, source sync and release integration remain pending.
+- Production migration applied transactionally: digests of every pre-existing column in
+  all ten data tables matched exactly before/after migration. No historical rows removed.
+- Both local CV languages imported privately from copies without author attachments;
+  visible page text compared exactly with originals. Original PDFs remain untouched.
+  Only facts explicitly stated in the mission were confirmed; other extracted facts stay
+  pending. Existing zero years of paid IT experience preserved.
+- Frontend expanded to 39 passing tests. Production build succeeds. npm audit: zero
+  vulnerabilities; pip-audit: 44 installed distributions, zero known vulnerabilities.
+- First independent sync completed with two source errors. Fixed verified upstream cases:
+  Ashby 357k-character description and Lever missing/body-only descriptions. New live
+  verification: all 18 sources successful, 1,618 public postings before deduplication.
+- Windows app is running independently; a second launch kept the same supervisor/API/worker.
+  Added Windows process containment after detecting the venv redirector's child process.
+  Final stop/restart/crash behavior and second complete synchronization are still pending.
 - Dev Command Center opens project folders but has no launch-command configuration.
   Verify its folder action plus the JobHunter launcher; avoid adding command execution
   to another project during this release.

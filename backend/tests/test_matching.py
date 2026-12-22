@@ -19,6 +19,12 @@ def test_no_requirements_means_no_penalty(job_payload):
     assert calculate_match(ProfileInput(), job).score == 100
 
 
+def test_unknown_experience_does_not_award_zero_requirement_points(job_payload):
+    job = JobCreate(**(job_payload | {"required_skills": ["python"], "experience_years": 0}))
+    result = calculate_match(ProfileInput(skills=["python"]), job, experience_known=False)
+    assert result.experience_score == 0 and result.score == 80
+
+
 def test_zero_match(job_payload):
     job = JobCreate(**(job_payload | {"remote": False}))
     profile = ProfileInput(preferred_location="Other City")

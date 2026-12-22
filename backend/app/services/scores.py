@@ -30,6 +30,7 @@ def persist_match(session: Session, profile: CandidateProfile, job: JobPosting) 
             experience_years=job.experience_years,
         ),
         geography=(job.assessment or {}).get("geography"),
+        experience_known=job.experience_years_known is not False,
     )
     match = session.scalar(select(MatchScore).where(MatchScore.job_id == job.id))
     if match is None:

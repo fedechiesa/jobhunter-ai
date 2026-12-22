@@ -209,6 +209,7 @@ def prepare(job: JobPosting, profile: CandidateProfile | None, cv: MasterCV | No
             experience_years=job.experience_years,
         ),
         geography=(job.assessment or {}).get("geography"),
+        experience_known=job.experience_years_known is not False,
     )
     names = [fact["label"] for fact in confirmed if fact["kind"] == "name"]
     opening = f"Soy {names[0]}. " if names else ""
@@ -250,12 +251,45 @@ def prepare(job: JobPosting, profile: CandidateProfile | None, cv: MasterCV | No
             else "Pendiente de confirmar un nivel de inglés sin contradicciones.",
         },
     ]
+    if cv and cv.language == "en":
+        presentation = f"My name is {names[0]}. " if names else ""
+        presentation += f"I am interested in the {job.title} position at {job.company}."
+        if match.matched_skills:
+            presentation += (
+                f" My confirmed related skills include {', '.join(match.matched_skills)}."
+            )
+        if project_text:
+            presentation += "\n\nRelated confirmed projects (original wording)\n" + "\n".join(
+                f"{fact['label']}: {fact['detail']}" for fact in relevant_projects
+            )
+        answers = [
+            {
+                "question": "Which relevant skills can you contribute?",
+                "answer": ", ".join(match.matched_skills)
+                or "Pending confirmation of related skills.",
+            },
+            {
+                "question": "What related experience do you have?",
+                "answer": "\n".join(f"{fact['label']}: {fact['detail']}" for fact in work)
+                or "Related confirmed projects (original wording):\n"
+                + "\n".join(f"{fact['label']}: {fact['detail']}" for fact in relevant_projects)
+                if work or relevant_projects
+                else "Pending confirmation of related experience.",
+            },
+            {
+                "question": "What is your English level?",
+                "answer": f"English: {english_level}."
+                if english_level != "unknown"
+                else "Pending confirmation of a consistent English level.",
+            },
+        ]
     body = (
         presentation
         + "\n\n"
         + "\n\n".join(f"{answer['question']}\n{answer['answer']}" for answer in answers)
     )
     basis = {
+        "algorithm": "confirmed-templates-v2",
         "job": {
             key: getattr(job, key)
             for key in (
@@ -276,7 +310,7 @@ def prepare(job: JobPosting, profile: CandidateProfile | None, cv: MasterCV | No
         json.dumps(basis, sort_keys=True, ensure_ascii=True).encode()
     ).hexdigest()
     return {
-        "algorithm": "confirmed-templates-v1",
+        "algorithm": "confirmed-templates-v2",
         "basis_hash": basis_hash,
         "cv_revision": cv.revision if cv else None,
         "requirements": requirements,

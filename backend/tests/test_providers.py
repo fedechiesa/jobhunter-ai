@@ -285,3 +285,45 @@ def test_senior_deprioritized_without_being_discarded():
         "Python Developer", "Python SQL Docker", "Argentina", 0, False, preferences
     )
     assert level == "junior" and junior > ambiguous > senior > 0
+
+
+def test_lever_missing_description_is_explicit_and_body_variant_is_supported(
+    provider_settings, public_responses
+):
+    row = copy.deepcopy(public_responses["lever"][0])
+    for key in (
+        "description",
+        "descriptionPlain",
+        "additionalPlain",
+        "descriptionBody",
+        "descriptionBodyPlain",
+        "openingPlain",
+    ):
+        row.pop(key, None)
+    row["lists"] = []
+    provider = PublicBoardProvider("lever", JsonReader(provider_settings))
+    missing = provider.normalize(row)
+    assert not missing.description_available and "no publica" in missing.description
+    row["descriptionBody"] = "<p>Python requirements</p>"
+    complete = provider.normalize(row)
+    assert complete.description_available and complete.description == "Python requirements"
+
+
+def test_ashby_large_public_description_remains_bounded_and_complete(
+    provider_settings, public_responses
+):
+    row = copy.deepcopy(public_responses["ashby"]["jobs"][0])
+    row["descriptionPlain"] = "Public long description. " * 15000
+    provider = PublicBoardProvider("ashby", JsonReader(provider_settings))
+    assert provider.normalize(row).description == row["descriptionPlain"].strip()
+    row["descriptionPlain"] = "x" * 1_000_001
+    with pytest.raises(ValueError):
+        provider.normalize(row)
+
+
+def test_bi_data_and_qa_requirements_are_not_silently_omitted():
+    skills, _, known = detected_requirements(
+        "Requisitos: SQL, Power BI, Excel, ETL y Airflow. Deseable pytest y dbt."
+    )
+    assert set(skills) == {"sql", "power bi", "excel", "etl", "airflow", "pytest", "dbt"}
+    assert not known

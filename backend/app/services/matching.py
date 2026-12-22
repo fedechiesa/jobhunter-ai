@@ -21,7 +21,10 @@ def location_matches(preference: str, advertised: str) -> bool:
 
 
 def calculate_match(
-    profile: ProfileInput, job: JobCreate, geography: dict | None = None
+    profile: ProfileInput,
+    job: JobCreate,
+    geography: dict | None = None,
+    experience_known: bool = True,
 ) -> MatchResult:
     """Exact normalized skill overlap (70%), experience (20%), location (10%)."""
     required = {skill.strip().casefold() for skill in job.required_skills}
@@ -35,6 +38,8 @@ def calculate_match(
         if job.experience_years
         else 100.0
     )
+    if not experience_known:
+        experience_score = 0.0  # Missing source evidence cannot award experience points.
     location_ok = (
         not profile.preferred_location
         or (profile.prefer_remote and job.remote)
